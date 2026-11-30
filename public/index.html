@@ -799,11 +799,35 @@
       // 'social' row also depends on there being socials; honored again later in applyDesign
     }
   }
+  function cardFail(){
+    // Never leave a viewer on a black/blank screen. Un-hide the page, show the
+    // name (from the title the server already filled in) and a clear retry.
+    document.body.classList.remove('pending');
+    try{ var sk=$('skelHero'); if(sk) sk.style.display='none'; }catch(_){}
+    try{ var nm=(document.title||'').split('·')[0].trim(); var h=$('nameText'); if(nm&&h&&!h.textContent) h.textContent=nm; }catch(_){}
+    try{ var l=$('loading'); if(l){ l.style.display='block'; l.innerHTML='Having trouble loading this card. Check your connection, then <a href="#" id="cardRetry" style="color:var(--gold2);font-weight:600;text-decoration:underline">tap to retry</a>.'; var r=document.getElementById('cardRetry'); if(r) r.onclick=function(ev){ ev.preventDefault(); l.textContent='Loading…'; document.body.classList.add('pending'); fetchCard(true); }; } }catch(_){}
+  }
+  async function cardJSON(url){
+    var ctl=('AbortController' in window)?new AbortController():null;
+    var to=ctl?setTimeout(function(){try{ctl.abort()}catch(_){}} ,8000):null;
+    try{ var r=await fetch(url,{cache:'no-store',signal:ctl?ctl.signal:undefined}); return await r.json(); }
+    finally{ if(to) clearTimeout(to); }
+  }
   async function fetchCard(first){
     const k=getK();
     let res;
-    try{ const qs=[]; if(k) qs.push('k='+encodeURIComponent(k)); if(!first) qs.push('p=1'); res=await (await fetch(AB+'/api/card'+(qs.length?'?'+qs.join('&'):''),{cache:'no-store'})).json(); }
-    catch(e){ if(first){ $('loading').textContent='Could not load. Please refresh the page.'; } return; }
+    const qs=[]; if(k) qs.push('k='+encodeURIComponent(k)); if(!first) qs.push('p=1');
+    const url=AB+'/api/card'+(qs.length?'?'+qs.join('&'):'');
+    if(first){
+      let ok=false;
+      for(let a=0;a<3 && !ok;a++){
+        try{ res=await cardJSON(url); ok=true; }
+        catch(e){ if(a<2){ await new Promise(function(r){setTimeout(r,(a+1)*1200);}); } }
+      }
+      if(!ok){ cardFail(); return; }
+    } else {
+      try{ res=await cardJSON(url); }catch(e){ return; }
+    }
     if(first){
       if(res.notSetup){
         document.body.classList.remove('pending');
@@ -928,6 +952,7 @@
     try{ parent.postMessage({type:'ready'},location.origin); }catch(_){}
   } else {
     fetchCard(true);
+    setTimeout(function(){ if(document.body.classList.contains('pending')) cardFail(); }, 12000);
     setInterval(()=>{ if(!document.hidden) fetchCard(false); }, 30000);
     document.addEventListener('visibilitychange',()=>{ if(!document.hidden) fetchCard(false); });
     window.addEventListener('pageshow',()=>fetchCard(false));
