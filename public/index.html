@@ -942,5 +942,43 @@
   document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible') check(); });
 })();
 </script>
+<script>
+(function(){
+  try{
+    var ua = navigator.userAgent || "";
+    var inApp = /FBAN|FBAV|FB_IAB|Instagram|Line\/|Snapchat|Twitter|TikTok|musical_ly|LinkedInApp|Pinterest|WhatsApp|GSA\/|; wv\)/i.test(ua);
+    if(!inApp) return;
+    try{ if(sessionStorage.getItem('oib_x')) return; }catch(e){}
+    var isAndroid = /Android/i.test(ua);
+    var url = location.href;
+    var bar = document.createElement('div');
+    bar.setAttribute('style','position:sticky;top:0;z-index:99999;background:#131110;color:#f5f3ee;border-bottom:1px solid #3a2e1c;padding:11px 12px;font:14px -apple-system,BlinkMacSystemFont,sans-serif;display:flex;align-items:center;gap:10px');
+    var msg = document.createElement('span');
+    msg.style.flex='1'; msg.style.lineHeight='1.35';
+    msg.textContent = 'This is opening inside an app. For the full card, open it in your browser.';
+    var btn = document.createElement('button');
+    btn.setAttribute('style','background:#d4af37;color:#1a1408;border:0;border-radius:8px;padding:9px 13px;font-weight:600;white-space:nowrap');
+    var x = document.createElement('button');
+    x.setAttribute('style','background:transparent;color:#9a8f7a;border:0;font-size:20px;line-height:1;padding:0 4px');
+    x.setAttribute('aria-label','Dismiss');
+    x.textContent = '×';
+    x.onclick = function(){ try{sessionStorage.setItem('oib_x','1')}catch(e){}; bar.parentNode && bar.parentNode.removeChild(bar); };
+    if(isAndroid){
+      btn.textContent = 'Open in Chrome';
+      btn.onclick = function(){ location.href = 'intent://'+location.host+location.pathname+location.search+'#Intent;scheme=https;package=com.android.chrome;end'; };
+    } else {
+      btn.textContent = 'Copy link';
+      btn.onclick = function(){
+        var done = function(){ msg.textContent = 'Link copied. Tap the menu in the corner and choose Open in Safari, or paste it into Safari.'; btn.parentNode && btn.parentNode.removeChild(btn); };
+        if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(url).then(done, done); }
+        else { try{ var t=document.createElement('textarea'); t.value=url; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.parentNode.removeChild(t); done(); }catch(e){ done(); } }
+      };
+    }
+    bar.appendChild(msg); bar.appendChild(btn); bar.appendChild(x);
+    var put = function(){ if(document.body){ document.body.insertBefore(bar, document.body.firstChild); } else { setTimeout(put, 50); } };
+    put();
+  }catch(e){}
+})();
+</script>
 </body>
 </html>
