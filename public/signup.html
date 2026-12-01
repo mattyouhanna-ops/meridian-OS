@@ -51,7 +51,7 @@
     <div class="planpick" id="planpick">
       <button type="button" data-plan="starter">Starter<span class="p">$29/agent</span></button>
       <button type="button" data-plan="pro">Pro<span class="p">$59/agent</span></button>
-      <button type="button" data-plan="agency">Agency<span class="p">$45/agent</span></button>
+      <button type="button" data-plan="agency">Agency<span class="p">$89/agent</span></button>
     </div>
 
     <form id="form" autocomplete="on">
@@ -66,7 +66,7 @@
   </div>
 </div>
 <script>
-  var PLANS = { starter:{n:"Starter",p:"$29/agent"}, pro:{n:"Pro",p:"$59/agent"}, agency:{n:"Agency",p:"$45/agent"} };
+  var PLANS = { starter:{n:"Starter",p:"$29/agent"}, pro:{n:"Pro",p:"$59/agent"}, agency:{n:"Agency",p:"$89/agent"} };
   var plan = "pro";
   function qp(k){ try{ return new URLSearchParams(location.search).get(k)||"" }catch(e){ return "" } }
   function setPlan(id){
