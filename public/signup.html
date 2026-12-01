@@ -61,7 +61,7 @@
       <input id="email" name="email" type="email" placeholder="you@company.com" required>
       <div id="agentsRow" style="display:none">
         <label for="agents">How many agents? (you can change this anytime)</label>
-        <input id="agents" name="agents" type="number" min="1" max="100" value="5" oninput="estimate()">
+        <input id="agents" name="agents" type="number" min="1" max="50" value="5" oninput="estimate()">
         <div id="estimate" class="trialline" style="margin-top:10px;color:var(--ink)"></div>
       </div>
       <button class="btn" id="go" type="submit">Create my account</button>
@@ -85,7 +85,7 @@
   function estimate(){
     if(plan!=="agency") return;
     var n=parseInt(document.getElementById("agents").value,10)||1;
-    if(n<1)n=1; if(n>100)n=100;
+    if(n<1)n=1; if(n>50)n=50;
     var total=149 + 25*n;
     document.getElementById("estimate").textContent =
       "After your free trial: $149 agency fee + $25 × " + n + " agents = $" + total + "/mo";

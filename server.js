@@ -1424,8 +1424,8 @@ const server = http.createServer(async (req, res) => {
         let dest = "/owner";
         if (billingOn()) {
           try {
-            // Agency: charge for the number of agents they chose at signup (1..100). Other plans ignore this.
-            const askedSeats = Math.max(1, Math.min(100, parseInt(body.agents, 10) || 1));
+            // Agency: charge for the number of agents they chose at signup (1..50). Other plans ignore this.
+            const askedSeats = Math.max(1, Math.min(50, parseInt(body.agents, 10) || 1));
             const { url, customerId, subscriptionId } = await createCheckoutForSignup({ agency, plan, email, agentCount: askedSeats, origin: originOf(req) });
             if (customerId) setAgencyStripe(agency.id, { customerId, subId: subscriptionId });
             if (url) dest = url;
