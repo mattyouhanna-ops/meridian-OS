@@ -43,9 +43,9 @@
 <div class="main">
   <div class="card">
     <h1>Start your free trial</h1>
-    <p class="sub">30 days free. No card required. Set up your agency in a couple of minutes.</p>
+    <p class="sub">7 days free. No card required. Set up your agency in a couple of minutes.</p>
 
-    <div class="trialline">✓ <span id="planLine">Starter plan &middot; 30-day free trial</span></div>
+    <div class="trialline">✓ <span id="planLine">Starter plan &middot; 7-day free trial</span></div>
 
     <label>Choose your plan</label>
     <div class="planpick" id="planpick">
@@ -73,7 +73,7 @@
     if(!PLANS[id]) id="pro";
     plan=id;
     document.querySelectorAll("#planpick button").forEach(function(b){ b.classList.toggle("on", b.dataset.plan===id); });
-    document.getElementById("planLine").textContent = PLANS[id].n + " plan · 30-day free trial";
+    document.getElementById("planLine").textContent = PLANS[id].n + " plan · 7-day free trial";
   }
   document.getElementById("planpick").addEventListener("click", function(e){ var b=e.target.closest("button[data-plan]"); if(b) setPlan(b.dataset.plan); });
   setPlan((qp("plan")||"pro").toLowerCase());

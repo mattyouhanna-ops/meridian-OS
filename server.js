@@ -27,7 +27,7 @@ import {
 import { cardPNG } from "./lib/og.js";
 import { alertNewLead, sendEmail, welcomeEmailHTML, emailStatus, sendTestEmail, emailHealth, sendCardShare } from "./lib/notify.js";
 import { vapidPublicKey, addSubscription, pushToAgent } from "./lib/push.js";
-import { normalizePlan } from "./lib/plans.js";
+import { normalizePlan, TRIAL_DAYS } from "./lib/plans.js";
 import { initScanner, createScan, listNotes, getNote, notePhoto, retryNote, deleteNote, setTodo, resolveUnclear } from "./lib/scanner.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -1315,6 +1315,7 @@ const server = http.createServer(async (req, res) => {
       if ((dev0 && email === dev0.email) || getAgencyByOwnerEmail(email)) return sendJSON(res, 409, { error: "That email already has an account. Please log in instead.", login: true });
       try {
         const { agency, ownerPassword } = createAgency({ name, ownerEmail: email, plan, signupSource: "signup" });
+        setAgencyLicense(agency.id, { until: Date.now() + TRIAL_DAYS * 86400000 }); // 7-day public trial
         signupRecord(req);
         try { await emailOwnerWelcome(agency, email, ownerPassword, req); } catch (_) {}
         ownerLoginOk(agency.id);
