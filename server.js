@@ -1422,14 +1422,13 @@ const server = http.createServer(async (req, res) => {
         // the first webhook arrives. If billing is off, or Stripe errors, dest stays
         // "/owner" and this is byte-for-byte the pre-billing behavior.
         let dest = "/owner";
-        console.log("SIGNUP_BILLING_ON:", billingOn(), "origin:", originOf(req));
         if (billingOn()) {
           try {
             const agentCount = listAgents(agency.id).length; // 0 for a brand-new agency; lineItems floors seats at 1
             const { url, customerId, subscriptionId } = await createCheckoutForSignup({ agency, plan, email, agentCount, origin: originOf(req) });
             if (customerId) setAgencyStripe(agency.id, { customerId, subId: subscriptionId });
             if (url) dest = url;
-          } catch (e) { console.error("SIGNUP_BILLING_ERR:", (e && e.message) || e, "type:", e && e.type); /* fall back to the in-app 7-day trial */ }
+          } catch (e) { console.error("signup billing error:", (e && e.message) || e); /* fall back to the in-app 7-day trial */ }
         }
         return sendJSON(res, 200, { ok: true, url: dest, plan, mustChange: true }, { "set-cookie": makeSessionCookie("owner", agency.id) });
       } catch (e) {
@@ -1604,4 +1603,4 @@ const server = http.createServer(async (req, res) => {
 });
 
 initScanner(brainData);
-server.listen(PORT, () => console.log(`Meridian Team running on :${PORT} | BILLING_BOOT on=${billingOn()} hasKey=${Boolean(process.env.STRIPE_SECRET_KEY)}`));
+server.listen(PORT, () => console.log(`Meridian Team running on :${PORT} | billing ${billingOn() ? "on" : "off"}`));
