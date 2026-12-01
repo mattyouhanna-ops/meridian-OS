@@ -1424,8 +1424,9 @@ const server = http.createServer(async (req, res) => {
         let dest = "/owner";
         if (billingOn()) {
           try {
-            const agentCount = listAgents(agency.id).length; // 0 for a brand-new agency; lineItems floors seats at 1
-            const { url, customerId, subscriptionId } = await createCheckoutForSignup({ agency, plan, email, agentCount, origin: originOf(req) });
+            // Agency: charge for the number of agents they chose at signup (1..100). Other plans ignore this.
+            const askedSeats = Math.max(1, Math.min(100, parseInt(body.agents, 10) || 1));
+            const { url, customerId, subscriptionId } = await createCheckoutForSignup({ agency, plan, email, agentCount: askedSeats, origin: originOf(req) });
             if (customerId) setAgencyStripe(agency.id, { customerId, subId: subscriptionId });
             if (url) dest = url;
           } catch (e) { console.error("signup billing error:", (e && e.message) || e); /* fall back to the in-app 7-day trial */ }

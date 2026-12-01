@@ -59,6 +59,11 @@
       <input id="company" name="company" type="text" placeholder="Acme Insurance Group" required>
       <label for="email">Work email</label>
       <input id="email" name="email" type="email" placeholder="you@company.com" required>
+      <div id="agentsRow" style="display:none">
+        <label for="agents">How many agents? (you can change this anytime)</label>
+        <input id="agents" name="agents" type="number" min="1" max="100" value="5" oninput="estimate()">
+        <div id="estimate" class="trialline" style="margin-top:10px;color:var(--ink)"></div>
+      </div>
       <button class="btn" id="go" type="submit">Create my account</button>
       <div class="err" id="err"></div>
     </form>
@@ -74,6 +79,16 @@
     plan=id;
     document.querySelectorAll("#planpick button").forEach(function(b){ b.classList.toggle("on", b.dataset.plan===id); });
     document.getElementById("planLine").textContent = PLANS[id].n + " plan · 7-day free trial";
+    document.getElementById("agentsRow").style.display = (id==="agency") ? "block" : "none";
+    estimate();
+  }
+  function estimate(){
+    if(plan!=="agency") return;
+    var n=parseInt(document.getElementById("agents").value,10)||1;
+    if(n<1)n=1; if(n>100)n=100;
+    var total=149 + 25*n;
+    document.getElementById("estimate").textContent =
+      "After your free trial: $149 agency fee + $25 × " + n + " agents = $" + total + "/mo";
   }
   document.getElementById("planpick").addEventListener("click", function(e){ var b=e.target.closest("button[data-plan]"); if(b) setPlan(b.dataset.plan); });
   setPlan((qp("plan")||"pro").toLowerCase());
@@ -92,7 +107,8 @@
     if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ showErr("Enter a valid work email."); return; }
     go.disabled=true; go.textContent="Creating your account…";
     try{
-      var r=await fetch("/api/signup",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({company:company,email:email,plan:plan})});
+      var agents = (plan==="agency") ? (parseInt(document.getElementById("agents").value,10)||1) : 1;
+      var r=await fetch("/api/signup",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({company:company,email:email,plan:plan,agents:agents})});
       var d=await r.json().catch(function(){return{}});
       if(r.ok && d.ok){ location.href = d.url || "/owner"; return; }
       showErr(d.error || "Could not create your account. Please try again.", d.login);
