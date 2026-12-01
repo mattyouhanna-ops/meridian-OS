@@ -33,6 +33,10 @@
   .err a{color:var(--gold);text-decoration:underline}
   .fine{color:var(--muted);font-size:12.5px;text-align:center;margin-top:16px;line-height:1.5}
   .trialline{display:flex;align-items:center;gap:8px;background:rgba(212,175,55,.08);border:1px solid rgba(212,175,55,.3);border-radius:11px;padding:11px 13px;font-size:13.5px;color:var(--gold);margin-bottom:4px}
+  .agree{display:flex;align-items:flex-start;gap:10px;margin-top:20px;font-size:13.5px;color:var(--muted);cursor:pointer}
+  .agree input{width:18px;height:18px;flex:none;margin-top:1px;accent-color:var(--gold);cursor:pointer}
+  .agree a{color:var(--gold);text-decoration:underline}
+  .agree a b{color:var(--gold)}
 </style>
 </head>
 <body>
@@ -64,10 +68,13 @@
         <input id="agents" name="agents" type="number" min="1" max="50" value="5" oninput="estimate()">
         <div id="estimate" class="trialline" style="margin-top:10px;color:var(--ink)"></div>
       </div>
-      <button class="btn" id="go" type="submit">Create my account</button>
+      <label class="agree">
+        <input type="checkbox" id="agree">
+        <span>I have read and agree to the <a href="/terms" target="_blank"><b>Terms of Service</b></a> and <a href="/privacy" target="_blank"><b>Privacy Policy</b></a>.</span>
+      </label>
+      <button class="btn" id="go" type="submit" disabled>Create my account</button>
       <div class="err" id="err"></div>
     </form>
-    <p class="fine">By continuing you agree to our <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.</p>
   </div>
 </div>
 <script>
@@ -94,6 +101,8 @@
   setPlan((qp("plan")||"pro").toLowerCase());
 
   var form=document.getElementById("form"), go=document.getElementById("go"), err=document.getElementById("err");
+  var agree=document.getElementById("agree");
+  agree.addEventListener("change", function(){ go.disabled = !agree.checked; });
   function showErr(msg, login){
     err.innerHTML = login ? (msg.replace(/\s*Please log in.*/i,"") + ' <a href="/login">Log in</a>') : msg;
     err.classList.add("show");
@@ -101,6 +110,7 @@
   form.addEventListener("submit", async function(e){
     e.preventDefault();
     err.classList.remove("show");
+    if(!agree.checked){ showErr("Please confirm you have read the Terms and Privacy Policy."); return; }
     var company=document.getElementById("company").value.trim();
     var email=document.getElementById("email").value.trim();
     if(!company){ showErr("Enter your company or agency name."); return; }
