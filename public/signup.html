@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Start free — Meridian OS</title>
+<meta name="theme-color" content="#0a0a0c">
+<link rel="icon" href="/favicon-32.png">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{--gold:#d4af37;--gold2:#f1d78a;--bg:#0a0a0c;--panel:#111113;--line:#2a2a30;--ink:#e9e9ec;--muted:#9a9aa4;--danger:#ff7a7a}
+  body{font-family:Inter,system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;display:flex;flex-direction:column}
+  a{color:inherit;text-decoration:none}
+  .top{border-bottom:1px solid var(--line)}
+  .top .in{max-width:1080px;margin:0 auto;padding:16px 20px;display:flex;justify-content:space-between;align-items:center}
+  .logo{font-weight:700;font-size:18px}.logo b{color:var(--gold)}
+  .top a.lk{color:var(--muted);font-size:14px}
+  .main{flex:1;display:flex;align-items:center;justify-content:center;padding:40px 20px}
+  .card{width:100%;max-width:440px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:30px 28px}
+  h1{font-size:25px;font-weight:700;letter-spacing:-.3px}
+  .sub{color:var(--muted);font-size:15px;margin:8px 0 22px}
+  .planpick{display:flex;gap:8px;margin-bottom:20px}
+  .planpick button{flex:1;background:#0d0d10;border:1px solid var(--line);color:var(--ink);border-radius:11px;padding:11px 6px;cursor:pointer;font:inherit;font-size:14px;transition:.15s}
+  .planpick button .p{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+  .planpick button.on{border-color:var(--gold);background:linear-gradient(180deg,rgba(212,175,55,.12),rgba(212,175,55,.03))}
+  label{display:block;font-size:13px;color:var(--muted);margin:14px 0 6px}
+  input{width:100%;background:#0d0d10;border:1px solid var(--line);border-radius:12px;color:#fff;padding:13px 14px;font-size:15px;outline:none;font-family:inherit}
+  input:focus{border-color:var(--gold)}
+  .btn{width:100%;margin-top:22px;background:linear-gradient(180deg,var(--gold2),var(--gold));color:#231c00;font-weight:700;font-size:16px;padding:14px;border-radius:12px;border:0;cursor:pointer}
+  .btn:disabled{opacity:.6;cursor:default}
+  .err{color:var(--danger);font-size:14px;margin-top:14px;display:none}
+  .err.show{display:block}
+  .err a{color:var(--gold);text-decoration:underline}
+  .fine{color:var(--muted);font-size:12.5px;text-align:center;margin-top:16px;line-height:1.5}
+  .trialline{display:flex;align-items:center;gap:8px;background:rgba(212,175,55,.08);border:1px solid rgba(212,175,55,.3);border-radius:11px;padding:11px 13px;font-size:13.5px;color:var(--gold);margin-bottom:4px}
+</style>
+</head>
+<body>
+<div class="top"><div class="in">
+  <a href="/home" class="logo">Meridian<b>OS</b></a>
+  <a class="lk" href="/login">Already have an account? Log in</a>
+</div></div>
+<div class="main">
+  <div class="card">
+    <h1>Start your free trial</h1>
+    <p class="sub">30 days free. No card required. Set up your agency in a couple of minutes.</p>
+
+    <div class="trialline">✓ <span id="planLine">Starter plan &middot; 30-day free trial</span></div>
+
+    <label>Choose your plan</label>
+    <div class="planpick" id="planpick">
+      <button type="button" data-plan="starter">Starter<span class="p">$29/agent</span></button>
+      <button type="button" data-plan="pro">Pro<span class="p">$59/agent</span></button>
+      <button type="button" data-plan="agency">Agency<span class="p">$45/agent</span></button>
+    </div>
+
+    <form id="form" autocomplete="on">
+      <label for="company">Company or agency name</label>
+      <input id="company" name="company" type="text" placeholder="Acme Insurance Group" required>
+      <label for="email">Work email</label>
+      <input id="email" name="email" type="email" placeholder="you@company.com" required>
+      <button class="btn" id="go" type="submit">Create my account</button>
+      <div class="err" id="err"></div>
+    </form>
+    <p class="fine">By continuing you agree to our <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.</p>
+  </div>
+</div>
+<script>
+  var PLANS = { starter:{n:"Starter",p:"$29/agent"}, pro:{n:"Pro",p:"$59/agent"}, agency:{n:"Agency",p:"$45/agent"} };
+  var plan = "pro";
+  function qp(k){ try{ return new URLSearchParams(location.search).get(k)||"" }catch(e){ return "" } }
+  function setPlan(id){
+    if(!PLANS[id]) id="pro";
+    plan=id;
+    document.querySelectorAll("#planpick button").forEach(function(b){ b.classList.toggle("on", b.dataset.plan===id); });
+    document.getElementById("planLine").textContent = PLANS[id].n + " plan · 30-day free trial";
+  }
+  document.getElementById("planpick").addEventListener("click", function(e){ var b=e.target.closest("button[data-plan]"); if(b) setPlan(b.dataset.plan); });
+  setPlan((qp("plan")||"pro").toLowerCase());
+
+  var form=document.getElementById("form"), go=document.getElementById("go"), err=document.getElementById("err");
+  function showErr(msg, login){
+    err.innerHTML = login ? (msg.replace(/\s*Please log in.*/i,"") + ' <a href="/login">Log in</a>') : msg;
+    err.classList.add("show");
+  }
+  form.addEventListener("submit", async function(e){
+    e.preventDefault();
+    err.classList.remove("show");
+    var company=document.getElementById("company").value.trim();
+    var email=document.getElementById("email").value.trim();
+    if(!company){ showErr("Enter your company or agency name."); return; }
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ showErr("Enter a valid work email."); return; }
+    go.disabled=true; go.textContent="Creating your account…";
+    try{
+      var r=await fetch("/api/signup",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({company:company,email:email,plan:plan})});
+      var d=await r.json().catch(function(){return{}});
+      if(r.ok && d.ok){ location.href = d.url || "/owner"; return; }
+      showErr(d.error || "Could not create your account. Please try again.", d.login);
+    }catch(_){ showErr("Could not reach the server. Check your connection and try again."); }
+    go.disabled=false; go.textContent="Create my account";
+  });
+</script>
+</body>
+</html>

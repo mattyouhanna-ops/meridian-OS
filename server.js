@@ -27,6 +27,7 @@ import {
 import { cardPNG } from "./lib/og.js";
 import { alertNewLead, sendEmail, welcomeEmailHTML, emailStatus, sendTestEmail, emailHealth, sendCardShare } from "./lib/notify.js";
 import { vapidPublicKey, addSubscription, pushToAgent } from "./lib/push.js";
+import { normalizePlan } from "./lib/plans.js";
 import { initScanner, createScan, listNotes, getNote, notePhoto, retryNote, deleteNote, setTodo, resolveUnclear } from "./lib/scanner.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -399,6 +400,13 @@ async function emailAgentWelcome(agent, tempPass, req) {
   const html = welcomeEmailHTML({ name: agent.profile.name, signinUrl: `${card}/admin`, loginEmail: agent.profile.email, password: tempPass, cardUrl: card, origin: originOf(req) });
   return await sendEmail(agent.profile.email, subject, text, html);
 }
+// Light per-IP throttle so the public signup endpoint can't be spammed into
+// creating junk agencies. In-memory, best-effort; resets on restart.
+const _signupHits = new Map();
+function _clientIp(req) { return String(req.headers["x-forwarded-for"] || "").split(",")[0].trim() || (req.socket && req.socket.remoteAddress) || "?"; }
+function signupThrottled(req) { const now = Date.now(); const arr = (_signupHits.get(_clientIp(req)) || []).filter((t) => now - t < 36e5); return arr.length >= 5; }
+function signupRecord(req) { const ip = _clientIp(req); const now = Date.now(); const arr = (_signupHits.get(ip) || []).filter((t) => now - t < 36e5); arr.push(now); _signupHits.set(ip, arr); }
+
 async function emailOwnerWelcome(agency, email, pass, req) {
   const subject = `You're set up on ${platformBrand()} — ${agency.name}`;
   const text = `Your agency dashboard is ready.\n\n1) Open ${originOf(req)}/owner\n2) Sign in with: ${email} / ${pass}\n3) Change your password and add your agents.\n\nPowered by ${platformBrand()}`;
@@ -1288,6 +1296,33 @@ const server = http.createServer(async (req, res) => {
       if (s && s.r === "agent") { const a = agentSession(req); if (a) return sendJSON(res, 200, { role: "agent", url: "/a/" + a.slug + "/admin" }); }
       return sendJSON(res, 200, { role: null });
     }
+    // Self-serve signup: creates a BRAND-NEW agency on a free trial via the
+    // same createAgency path the dev console uses. It never reads or changes an
+    // existing agency, agent, or card, so it can't affect anyone already live.
+    if (p === "/api/signup" && method === "POST") {
+      if (!sameOrigin(req)) return sendJSON(res, 403, { error: "Not allowed" });
+      if (isPlatformFrozen()) return sendJSON(res, 503, { error: "Signups are paused right now. Please check back shortly." });
+      const body = await readBody(req);
+      const name = String(body.company || body.name || "").trim();
+      const email = String(body.email || "").trim().toLowerCase();
+      const plan = normalizePlan(body.plan);
+      await new Promise((r) => setTimeout(r, 300));
+      if (!name) return sendJSON(res, 400, { error: "Enter your company or agency name." });
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return sendJSON(res, 400, { error: "Enter a valid work email." });
+      if (signupThrottled(req)) return sendJSON(res, 429, { error: "Too many signups from here. Please try again in a bit." });
+      // If this email already has any account, send them to log in — never overwrite.
+      const dev0 = getDeveloper();
+      if ((dev0 && email === dev0.email) || getAgencyByOwnerEmail(email)) return sendJSON(res, 409, { error: "That email already has an account. Please log in instead.", login: true });
+      try {
+        const { agency, ownerPassword } = createAgency({ name, ownerEmail: email, plan, signupSource: "signup" });
+        signupRecord(req);
+        try { await emailOwnerWelcome(agency, email, ownerPassword, req); } catch (_) {}
+        ownerLoginOk(agency.id);
+        return sendJSON(res, 200, { ok: true, url: "/owner", plan, mustChange: true }, { "set-cookie": makeSessionCookie("owner", agency.id) });
+      } catch (e) {
+        return sendJSON(res, 400, { error: e.message || "Could not create your account." });
+      }
+    }
     if (p === "/api/login" && method === "POST") {
       if (!sameOrigin(req)) return sendJSON(res, 403, { error: "Not allowed" });
       const body = await readBody(req);
@@ -1380,6 +1415,7 @@ const server = http.createServer(async (req, res) => {
     if (p === "/scan") return serveStatic(res, path.join(PUB, "scan.html"), "no-cache");
     if (p === "/hub") return serveStatic(res, path.join(PUB, "hub.html"), "no-cache");
     if (p === "/home" || p === "/pricing" || p === "/landing") return serveStatic(res, path.join(PUB, "landing.html"), "no-cache");
+    if (p === "/signup") return serveStatic(res, path.join(PUB, "signup.html"), "no-cache");
     if (p === "/" || p === "/login" || p === "/go") return serveStatic(res, path.join(PUB, "login.html"), "no-cache");
     if (p === "/owner") return serveStatic(res, path.join(PUB, "owner.html"), "no-cache");
 
