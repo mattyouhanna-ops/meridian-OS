@@ -19,15 +19,26 @@
     --ink:#eafaff; --muted:#8fb0c4; --btxt:#021019;
     --navbg:rgba(6,10,15,.8); --pricebg:rgba(4,8,12,.5);
   }
-  /* Light mode — same electric blue, lighter stage */
+  /* Light mode — same electric blue, lighter stage. Applied when the viewer
+     forces light with the switch, OR when their device prefers light and they
+     have not forced dark. */
+  :root[data-theme="light"]{
+    --brand:#0aa6e6; --brand2:#0aa6e6; --ok:#0aa6e6; --glow:rgba(10,166,230,.35); --heroglow:rgba(10,166,230,.1);
+    --bg:#eef5fb; --panel:#ffffff; --panel2:#e9f1f8; --line:#cfe0ee;
+    --ink:#081018; --muted:#5a6b79; --btxt:#ffffff;
+    --navbg:rgba(238,245,251,.82); --pricebg:rgba(230,240,248,.6);
+  }
   @media (prefers-color-scheme: light){
-    :root{
+    :root:not([data-theme="dark"]){
       --brand:#0aa6e6; --brand2:#0aa6e6; --ok:#0aa6e6; --glow:rgba(10,166,230,.35); --heroglow:rgba(10,166,230,.1);
       --bg:#eef5fb; --panel:#ffffff; --panel2:#e9f1f8; --line:#cfe0ee;
       --ink:#081018; --muted:#5a6b79; --btxt:#ffffff;
       --navbg:rgba(238,245,251,.82); --pricebg:rgba(230,240,248,.6);
     }
   }
+  .themebtn{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:transparent;
+    color:var(--ink);cursor:pointer;font-size:17px;display:grid;place-items:center;line-height:1}
+  .themebtn:hover{border-color:var(--brand)}
   html{scroll-behavior:smooth}
   body{font-family:Inter,system-ui,-apple-system,sans-serif;color:var(--ink);line-height:1.55;
     -webkit-font-smoothing:antialiased;
@@ -108,6 +119,7 @@
     .mock{max-width:340px;margin:0 auto}
   }
 </style>
+<script>try{var t=localStorage.getItem('io-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
 </head>
 <body>
 <nav><div class="wrap">
@@ -116,6 +128,7 @@
     <a class="lk" href="#how">How it works</a>
     <a class="lk" href="#pricing">Pricing</a>
     <a class="lk" href="/login">Log in</a>
+    <button class="themebtn" id="themeBtn" title="Switch light / dark" aria-label="Switch light or dark">🌙</button>
     <a class="btn" href="/signup">Start free</a>
   </div>
 </div></nav>
@@ -216,5 +229,23 @@
     <a href="mailto:mathewadvisement@gmail.com">Contact</a>
   </div>
 </div></footer>
+<script>
+(function(){
+  var root=document.documentElement, btn=document.getElementById('themeBtn');
+  function effective(){
+    var t=root.getAttribute('data-theme');
+    if(t==='light'||t==='dark') return t;
+    return (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark';
+  }
+  function icon(){ btn.textContent = effective()==='dark' ? '☀️' : '🌙'; }
+  icon();
+  btn.addEventListener('click',function(){
+    var next = effective()==='dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme',next);
+    try{ localStorage.setItem('io-theme',next); }catch(_){}
+    icon();
+  });
+})();
+</script>
 </body>
 </html>
