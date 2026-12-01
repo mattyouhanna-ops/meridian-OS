@@ -1416,6 +1416,8 @@ const server = http.createServer(async (req, res) => {
     if (p === "/hub") return serveStatic(res, path.join(PUB, "hub.html"), "no-cache");
     if (p === "/home" || p === "/pricing" || p === "/landing") return serveStatic(res, path.join(PUB, "landing.html"), "no-cache");
     if (p === "/signup") return serveStatic(res, path.join(PUB, "signup.html"), "no-cache");
+    if (p === "/terms" || p === "/terms-of-service") return serveStatic(res, path.join(PUB, "terms.html"), "no-cache");
+    if (p === "/privacy" || p === "/privacy-policy") return serveStatic(res, path.join(PUB, "privacy.html"), "no-cache");
     if (p === "/" || p === "/login" || p === "/go") return serveStatic(res, path.join(PUB, "login.html"), "no-cache");
     if (p === "/owner") return serveStatic(res, path.join(PUB, "owner.html"), "no-cache");
 
