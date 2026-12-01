@@ -16,7 +16,7 @@ import { STATE_NAMES, statesFor } from "./lib/states.js";
 import {
   ensureDeveloper, getDeveloper, setDeveloperPass, setDevAlerts, setDevCompliance, platformBrand,
   listAgencies, getAgency, getAgencyBySlug, getAgencyByOwnerEmail, createAgency, updateAgency, deleteAgency, setOwnerPass, agencySummary,
-  agencyLicensed, licenseDaysLeft, setAgencyLicense,
+  agencyLicensed, licenseDaysLeft, setAgencyLicense, setAgencyStripe, getAgencyByStripeCustomer,
   agentLocked, agentLoginFail, agentLoginOk, ownerLocked, ownerLoginFail, ownerLoginOk,
   agentDenied, denyAgent, reinstateAgent, requestReinstate,
   isPlatformFrozen, setPlatformFrozen,
@@ -28,6 +28,7 @@ import { cardPNG } from "./lib/og.js";
 import { alertNewLead, sendEmail, welcomeEmailHTML, emailStatus, sendTestEmail, emailHealth, sendCardShare } from "./lib/notify.js";
 import { vapidPublicKey, addSubscription, pushToAgent } from "./lib/push.js";
 import { normalizePlan, TRIAL_DAYS } from "./lib/plans.js";
+import { billingOn, createCheckoutForSignup, verifyWebhook } from "./lib/billing.js";
 import { initScanner, createScan, listNotes, getNote, notePhoto, retryNote, deleteNote, setTodo, resolveUnclear } from "./lib/scanner.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -413,6 +414,94 @@ async function emailOwnerWelcome(agency, email, pass, req) {
   const html = welcomeEmailHTML({ name: agency.name, signinUrl: `${originOf(req)}/owner`, loginEmail: email, password: pass, cardUrl: null, origin: originOf(req) });
   return await sendEmail(email, subject, text, html);
 }
+// ---------- Stripe webhook (raw body + signature verify + license mapping) ----------
+// Read the exact bytes Stripe sent. Never parses to JSON (that would break the
+// signature check). Caps size so a huge body can't exhaust memory.
+function readRawBody(req, max = 1e6) {
+  return new Promise((resolve, reject) => {
+    const chunks = []; let len = 0;
+    req.on("data", (c) => { len += c.length; if (len > max) { req.destroy(); reject(new Error("too large")); return; } chunks.push(c); });
+    req.on("end", () => resolve(Buffer.concat(chunks)));
+    req.on("error", reject);
+  });
+}
+
+// Resolve the self-serve agency an event belongs to. Prefers the agency id we put
+// in metadata; falls back to the stored Stripe customer id. Returns null when the
+// event does not map to a real self-serve agency we manage. The seed Meridian
+// agency has no stripeCustomerId and is never given one, so it can never match.
+function agencyForStripeEvent(obj) {
+  const metaId = obj && obj.metadata && obj.metadata.agencyId;
+  if (metaId) { const a = getAgency(metaId); if (a) return a; }
+  const cust = obj && (typeof obj.customer === "string" ? obj.customer : (obj.customer && obj.customer.id));
+  if (cust) { const a = getAgencyByStripeCustomer(cust); if (a) return a; }
+  return null;
+}
+
+// Email the agency owner AND the developer when a payment fails, so a paying
+// customer does not silently lose access. Best-effort; never throws.
+async function emailPaymentFailed(agency) {
+  try {
+    const dev = getDeveloper();
+    const to = [agency.ownerEmail, dev && dev.email].filter(Boolean);
+    if (!to.length) return;
+    const subject = `Payment failed for ${agency.name} on ${platformBrand()}`;
+    const text = `A subscription payment for ${agency.name} did not go through.\n\n` +
+      `Access to the owner dashboard is paused until a payment succeeds. Existing cards already shared with clients keep working.\n\n` +
+      `Fix it: open ${platformBrand()}, sign in as the agency owner, and update the card on file.\n\nPowered by ${platformBrand()}`;
+    for (const addr of [...new Set(to)]) { try { await sendEmail(addr, subject, text); } catch (_) {} }
+  } catch (_) {}
+}
+
+// Map a verified Stripe event onto the agency license. Trap-aware: to turn an
+// agency OFF we set licenseUntil to NOW (a past instant once time moves on), never
+// { clear:true } (which would mean unlimited access). Only ever touches agencies
+// that carry a stored stripeCustomerId AND were created self-serve.
+async function applyStripeEvent(event) {
+  const type = event && event.type;
+  const obj = (event && event.data && event.data.object) || {};
+  const agency = agencyForStripeEvent(obj);
+  if (!agency) return;                              // not one of ours -> ignore
+  if (agency.signupSource !== "signup") return;     // never the seed/dev agency
+  if (!agency.stripeCustomerId) return;             // not a billed self-serve agency yet
+  const now = Date.now();
+  const DAY_MS = 86400000;
+  switch (type) {
+    case "checkout.session.completed":
+    case "customer.subscription.created": {
+      // Trial has begun (card captured). Keep the 7-day window and record the sub id.
+      const subId = (typeof obj.subscription === "string" ? obj.subscription : null) || (type === "customer.subscription.created" ? obj.id : null);
+      setAgencyStripe(agency.id, { customerId: agency.stripeCustomerId, subId: subId || undefined });
+      setAgencyLicense(agency.id, { until: now + 7 * DAY_MS });
+      break;
+    }
+    case "invoice.payment_succeeded":
+      // Paid for the period. Give ~33 days (a month plus a few days of grace).
+      setAgencyLicense(agency.id, { until: now + 33 * DAY_MS });
+      break;
+    case "invoice.payment_failed":
+      setAgencyLicense(agency.id, { until: now });   // past -> agencyLicensed() false
+      await emailPaymentFailed(agency);
+      break;
+    case "customer.subscription.deleted":
+      setAgencyLicense(agency.id, { until: now });   // canceled -> lock the dashboard
+      break;
+    default:
+      break;                                         // ignore everything else
+  }
+}
+
+async function handleStripeWebhook(req, res) {
+  if (!billingOn()) { res.writeHead(400).end("billing off"); return; }
+  let raw;
+  try { raw = await readRawBody(req); } catch { res.writeHead(400).end("bad body"); return; }
+  const sig = req.headers["stripe-signature"] || "";
+  let event;
+  try { event = await verifyWebhook(raw, sig); } catch { res.writeHead(400).end("bad signature"); return; }
+  try { await applyStripeEvent(event); } catch (_) { /* never fail the webhook on a mapping error */ }
+  res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ received: true }));
+}
+
 const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".ico": "image/x-icon", ".webmanifest": "application/manifest+json", ".json": "application/json" };
 function serveStatic(res, file, cache = "public, max-age=3600") {
   try {
@@ -1287,6 +1376,14 @@ const server = http.createServer(async (req, res) => {
     if (p === "/health") return sendJSON(res, 200, { ok: true });
     if (p === "/api/version") return sendJSON(res, 200, { v: BUILD });
 
+    // ---- Stripe webhook (RAW body, matched BEFORE any JSON parsing) ----
+    // Stripe signs the exact bytes it sends, so this route reads the raw request
+    // itself (never readBody, which re-parses to JSON) and verifies the signature
+    // before trusting anything. Bad/absent/tampered signature -> 400; valid -> 200.
+    if (p === "/api/stripe/webhook" && method === "POST") {
+      return handleStripeWebhook(req, res);
+    }
+
     // ---- Unified "three-in-one" front door ----
     // One login for everyone; routes each person to their own dashboard by role.
     if (p === "/api/whoami" && method === "GET") {
@@ -1319,7 +1416,21 @@ const server = http.createServer(async (req, res) => {
         signupRecord(req);
         try { await emailOwnerWelcome(agency, email, ownerPassword, req); } catch (_) {}
         ownerLoginOk(agency.id);
-        return sendJSON(res, 200, { ok: true, url: "/owner", plan, mustChange: true }, { "set-cookie": makeSessionCookie("owner", agency.id) });
+        // Billing-on only: send the new owner to Stripe Checkout (7-day trial, card
+        // up front) and store the Stripe customer id so webhooks can find them. The
+        // 7-day setAgencyLicense above still stands, so the trial works even before
+        // the first webhook arrives. If billing is off, or Stripe errors, dest stays
+        // "/owner" and this is byte-for-byte the pre-billing behavior.
+        let dest = "/owner";
+        if (billingOn()) {
+          try {
+            const agentCount = listAgents(agency.id).length; // 0 for a brand-new agency; lineItems floors seats at 1
+            const { url, customerId, subscriptionId } = await createCheckoutForSignup({ agency, plan, email, agentCount, origin: originOf(req) });
+            if (customerId) setAgencyStripe(agency.id, { customerId, subId: subscriptionId });
+            if (url) dest = url;
+          } catch (_) { /* billing hiccup: fall back to the in-app 7-day trial */ }
+        }
+        return sendJSON(res, 200, { ok: true, url: dest, plan, mustChange: true }, { "set-cookie": makeSessionCookie("owner", agency.id) });
       } catch (e) {
         return sendJSON(res, 400, { error: e.message || "Could not create your account." });
       }
