@@ -36,9 +36,11 @@
       --navbg:rgba(238,245,251,.82); --pricebg:rgba(230,240,248,.6);
     }
   }
-  .themebtn{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:transparent;
-    color:var(--ink);cursor:pointer;font-size:17px;display:grid;place-items:center;line-height:1}
-  .themebtn:hover{border-color:var(--brand)}
+  .themebtn{height:38px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);
+    color:var(--ink);cursor:pointer;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:7px;line-height:1}
+  .themebtn:hover{border-color:var(--brand);box-shadow:0 0 14px -5px var(--glow)}
+  .themebtn .ti{font-size:15px}
+  @media(max-width:620px){ .hide-sm{display:none} }
   html{scroll-behavior:smooth}
   body{font-family:Inter,system-ui,-apple-system,sans-serif;color:var(--ink);line-height:1.55;
     -webkit-font-smoothing:antialiased;
@@ -125,10 +127,10 @@
 <nav><div class="wrap">
   <div class="logo"><span class="mk">IO</span> Ingenium <b>One</b></div>
   <div class="navlinks">
-    <a class="lk" href="#how">How it works</a>
-    <a class="lk" href="#pricing">Pricing</a>
+    <a class="lk hide-sm" href="#how">How it works</a>
+    <a class="lk hide-sm" href="#pricing">Pricing</a>
     <a class="lk" href="/login">Log in</a>
-    <button class="themebtn" id="themeBtn" title="Switch light / dark" aria-label="Switch light or dark">🌙</button>
+    <button class="themebtn" id="themeBtn" title="Switch light or dark" aria-label="Switch light or dark"><span class="ti" id="themeIcon">🌙</span><span id="themeLabel">Dark</span></button>
     <a class="btn" href="/signup">Start free</a>
   </div>
 </div></nav>
@@ -237,7 +239,11 @@
     if(t==='light'||t==='dark') return t;
     return (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark';
   }
-  function icon(){ btn.textContent = effective()==='dark' ? '☀️' : '🌙'; }
+  function icon(){
+    var e=effective();
+    document.getElementById('themeIcon').textContent = e==='dark' ? '🌙' : '☀️';
+    document.getElementById('themeLabel').textContent = e==='dark' ? 'Dark' : 'Light';
+  }
   icon();
   btn.addEventListener('click',function(){
     var next = effective()==='dark' ? 'light' : 'dark';
