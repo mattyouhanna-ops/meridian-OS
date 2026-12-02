@@ -58,14 +58,14 @@ input:focus,textarea:focus{border-color:#22c8ff}
   <div class="card" id="vLanding">
     <div class="crest"><span class="iomk">IO</span></div>
     <h1>Ingenium One</h1>
-    <p class="sub">The all-in-one platform for sales professionals. Pick your line of business.</p>
+    <p class="sub">One platform, one verified card you control. Pick how you'll use it.</p>
 
     <div class="seclabel">Choose your industry</div>
     <div class="inds" id="inds">
-      <div class="ind on" data-ind="Life Insurance"><span class="ic">🛡️</span><div class="t"><b>Life Insurance</b><span>Licensed agents, verify, quote, get leads</span></div><span class="badge">Live</span></div>
-      <div class="ind" data-ind="Mortgage"><span class="ic">🏠</span><div class="t"><b>Mortgage</b><span>Loan officers, your digital business card</span></div><span class="badge">New</span></div>
+      <div class="ind on" data-ind="General business use"><span class="ic">💼</span><div class="t"><b>General business use</b><span>Your work card to share, verify, and win business</span></div><span class="badge">Live</span></div>
+      <div class="ind" data-ind="General personal use"><span class="ic">🪪</span><div class="t"><b>General personal use</b><span>One card for everything you do, share with anyone</span></div><span class="badge">Live</span></div>
     </div>
-    <div class="moresoon">More sales industries are being added soon.</div>
+    <div class="moresoon">Pick the closest fit. You can change it later.</div>
 
     <button class="btn" id="goLogin">Agent log in</button>
     <button class="btn ghost" id="goRequest">Request an account</button>
@@ -104,7 +104,7 @@ input:focus,textarea:focus{border-color:#22c8ff}
     <input id="r_company" placeholder="Where you work">
     <label for="r_note">Anything else? (optional)</label>
     <textarea id="r_note" rows="2" placeholder="Who referred you, your license, etc."></textarea>
-    <input type="hidden" id="r_industry" value="Life Insurance">
+    <input type="hidden" id="r_industry" value="General business use">
     <button class="btn" id="reqGo" type="submit" style="margin-top:18px">Send request</button>
     <div class="err" id="reqErr"></div>
     <div class="foot">POWERED BY MERIDIAN OS</div>
@@ -128,7 +128,7 @@ const $=id=>document.getElementById(id);
 const views={landing:$('vLanding'),login:$('vLogin'),request:$('vRequest'),done:$('vDone')};
 function show(v){ for(const k in views) views[k].classList.toggle('hide',k!==v); }
 function route(url){ location.replace(url); }
-let industry='Life Insurance';
+let industry='General business use';
 
 // Industry picker
 $('inds').querySelectorAll('.ind').forEach(el=>el.onclick=()=>{
