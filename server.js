@@ -1425,6 +1425,18 @@ const server = http.createServer(async (req, res) => {
         setAgencyLicense(agency.id, { until: Date.now() + TRIAL_DAYS * 86400000 }); // 7-day public trial
         signupRecord(req);
         try { await emailOwnerWelcome(agency, email, ownerPassword, req); } catch (_) {}
+        // Lowkey heads-up to the platform owner that a new signup happened. Fire-and-forget
+        // so it never slows down or breaks the signup itself.
+        try {
+          const alertTo = process.env.PLATFORM_ALERT_EMAIL || process.env.DEV_EMAIL || "mathewadvisement@gmail.com";
+          const planLabel = (plan && (plan.name || plan.id)) || "unknown";
+          const seats = (plan && plan.id === "agency") ? `\nAgents chosen: ${Math.max(1, Math.min(50, parseInt(body.agents, 10) || 1))}` : "";
+          sendEmail(
+            alertTo,
+            `New signup: ${name} (${planLabel})`,
+            `New signup just came through on ${platformBrand()}.\n\nCompany: ${name}\nEmail: ${email}\nPlan: ${planLabel}${seats}\n\nThey are starting the 7-day trial. Nothing to do; just a heads-up.`
+          ).catch(() => {});
+        } catch (_) {}
         ownerLoginOk(agency.id);
         // Billing-on only: send the new owner to Stripe Checkout (7-day trial, card
         // up front) and store the Stripe customer id so webhooks can find them. The
