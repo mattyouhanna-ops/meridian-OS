@@ -114,6 +114,11 @@
   .band{text-align:center}
   .band h2{font-size:28px;font-weight:700}
   .band p{color:var(--muted);margin:10px 0 22px}
+  .wlform{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;max-width:520px;margin:0 auto}
+  .wlform input{flex:1;min-width:200px;background:var(--panel);border:1px solid var(--line);border-radius:12px;color:var(--ink);padding:13px 14px;font-size:15px;font-family:inherit;outline:none}
+  .wlform input:focus{border-color:var(--brand)}
+  .wlform .btn{flex:0 0 auto}
+  .wlmsg{margin-top:14px;font-size:14px;min-height:18px}
   footer{border-top:1px solid var(--line);padding:30px 0;color:var(--muted);font-size:13.5px}
   footer .wrap{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
   footer a{color:var(--muted)}
@@ -161,10 +166,10 @@
     <h1>The digital card clients can <span class="grad">actually trust.</span></h1>
     <p class="sub">Your clients tap one link, see your license, and know you're real. You get the lead. Your whole team on one platform, under your brand.</p>
     <div class="cta">
-      <a class="btn" href="/signup">Start free</a>
+      <a class="btn" href="#waitlist">Join the waitlist</a>
       <a class="btn ghost" href="#pricing">See pricing</a>
     </div>
-    <div class="trust">No card to carry. Works on any phone. Set up in minutes.</div>
+    <div class="trust">Early access opening soon. Get on the list in two taps.</div>
   </div>
   <div class="mock">
     <div class="av">A</div>
@@ -236,10 +241,15 @@
   <div class="annual">Pay yearly and get about two months free on any plan.</div>
 </div></section>
 
-<section class="band"><div class="wrap">
-  <h2>Put a card in front of clients they can trust</h2>
-  <p>Set up your own in a few minutes, or roll it out to your whole team.</p>
-  <a class="btn" href="/signup">Start free</a>
+<section class="band" id="waitlist"><div class="wrap">
+  <h2>Early access is almost here</h2>
+  <p>We're onboarding the first agents now. Drop your name and email to lock your spot, and we'll reach out the moment it opens.</p>
+  <form class="wlform" id="wlForm" autocomplete="on">
+    <input id="wl_name" placeholder="First name" autocomplete="given-name" required>
+    <input id="wl_email" type="email" inputmode="email" placeholder="you@email.com" autocomplete="email" required>
+    <button class="btn" id="wlGo" type="submit">Join the waitlist</button>
+  </form>
+  <div class="wlmsg" id="wlMsg"></div>
 </div></section>
 
 <footer><div class="wrap">
@@ -285,6 +295,26 @@
     window.addEventListener(ev, function once(){ go(); window.removeEventListener(ev, once); }, {passive:true});
   });
   document.addEventListener('visibilitychange', function(){ if(!document.hidden) go(); });
+})();
+</script>
+<script>
+// Waitlist join -> reuses the account-request endpoint (lands in the dev console + emails the owner).
+(function(){
+  var f=document.getElementById('wlForm'); if(!f) return;
+  f.addEventListener('submit', async function(e){
+    e.preventDefault();
+    var name=document.getElementById('wl_name').value.trim();
+    var email=document.getElementById('wl_email').value.trim();
+    var msg=document.getElementById('wlMsg'); var btn=document.getElementById('wlGo'); var old=btn.textContent;
+    if(!name||!email){ msg.style.color='#ff8f8f'; msg.textContent='Enter your name and email.'; return; }
+    btn.disabled=true; btn.textContent='Joining...';
+    try{
+      var r=await fetch('/api/request-account',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({name:name,email:email,note:'Waitlist signup (home page)'})});
+      var j=await r.json();
+      if(j&&j.ok){ f.reset(); msg.style.color='var(--brand)'; msg.textContent="You're on the list. We'll reach out as soon as it opens."; btn.textContent='Added'; }
+      else { msg.style.color='#ff8f8f'; msg.textContent=(j&&j.error)||'Could not join, please try again.'; btn.disabled=false; btn.textContent=old; }
+    }catch(_){ msg.style.color='#ff8f8f'; msg.textContent='Network error, please try again.'; btn.disabled=false; btn.textContent=old; }
+  });
 })();
 </script>
 </body>
