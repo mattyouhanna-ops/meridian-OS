@@ -4,7 +4,7 @@ Short running notes so any session can pick up. Read this first.
 
 ## Done
 
-- HOME PAGE HERO BACKGROUND (2026-12-02, committed locally, NOT pushed/live yet): the PULSE-made blue lightning loop now plays behind the hero on `/`. Files: public/media/hero-bg.mp4 (1080p, 4 MB, 10 s seamless loop) + hero-bg.jpg (still). server.js: new serveMedia() with byte-range support (Safari on iPhone needs it) for /media/hero-bg.mp4|jpg. landing.html: .hero-bg layer, left-side darkening for text, dark mode only (hidden in light mode), still frame for reduced-motion visitors. Checked in headless Chrome at desktop and phone size: video plays, text readable. Undo: revert this commit.
+- HOME PAGE HERO BACKGROUND (updated 2026-12-02, deployed commit 39a0ee9): PULSE-made chaotic FULL-COVERAGE blue lightning loop plays behind the hero on `/`. Matt sent a 4K 84 MB source (storm-4k.mp4); I transcoded to web 1080p h264 (crf30, 4.5M cap) = public/media/hero-bg.mp4 ~5 MB, 10 s, and regenerated hero-bg.jpg poster (~190 KB, frame @2s). server.js serveMedia() byte-range serving unchanged. landing.html .hero-bg layer unchanged (left-side dark fade still keeps headline readable over the fuller video). Undo: `git revert 39a0ee9` and push (restores the previous 4 MB sparse-lightning version from commit 01d1246). NOT visually verified from here (container can't curl Railway, Chrome not connected) - needs Matt's eyes: open getmeridianos/ingeniumone home page, confirm video plays full + headline readable.
 - Card black-screen bug fixed; keep-warm GitHub Action live.
 - Landing/pricing (public/landing.html), signup (public/signup.html), terms.html, privacy.html. Live.
   Routes: /home /pricing /landing -> landing; /signup; /terms; /privacy.
