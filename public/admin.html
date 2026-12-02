@@ -396,6 +396,7 @@
         <button class="tab" data-tab="stats" role="tab">Stats</button>
         <button class="tab" data-tab="settings" role="tab">Settings</button>
       </nav>
+      <div id="planNote" hidden class="muted" style="font-size:11.5px;width:100%;margin-top:2px">Stats and Leads are available on Pro.</div>
       <div class="topr"><a id="viewCardLink" href="#" target="_blank" rel="noopener" class="btn sm ghost">View card ↗</a><button class="btn sm ghost" id="signout">Sign out</button></div>
     </header>
 
@@ -486,6 +487,17 @@
               <div class="edsec-body">
             <label style="margin-top:4px">States you're licensed in</label>
             <div class="stgrid" id="p_states"></div>
+            <div class="switch" style="margin-top:16px">
+              <div><div style="font-weight:600;font-size:13.5px">Show my NPN on my card</div><div class="muted" style="font-size:12px;line-height:1.4">Your license / NPN number shows where people verify you. Turn off to hide it.</div></div>
+              <button type="button" class="tog" id="npnTog" aria-label="Show my NPN on my card"></button>
+            </div>
+            <div id="mgrBorrow" hidden style="margin-top:16px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2)">
+              <div style="font-weight:600;font-size:13.5px;margin-bottom:3px">Not licensed yet?</div>
+              <p class="muted" style="font-size:12px;margin:0 0 9px;line-height:1.45">While you get your own license, your card can show your manager's verified license. Pick the licensed teammate you work under. When you get licensed, your card switches to your own name and NPN automatically.</p>
+              <select id="mgrSel" style="width:100%"></select>
+              <button type="button" class="btn sm" id="mgrSave" style="margin-top:9px">Save manager</button>
+              <div class="muted" id="mgrNote" style="font-size:11.5px;margin-top:7px"></div>
+            </div>
               </div>
             </details>
             <details class="edsec">
@@ -995,6 +1007,7 @@ async function loadDash(){
   $('topBrand').textContent=S.profile.brand||'Admin';
   $('whoami').textContent=S.email;
   renderV2Banner(); fillProfile(); fillVisibility(); baseline(); renderAppearance(); try{ renderDashShare(); }catch(e){}
+  gatePlan();
   renderClients(); loadActivity(); pollRequests(); pollQuotes(); applyTab(); schedulePreview();
   if(S.mustChange) showWizard(); else ensurePush();
 }
@@ -1218,10 +1231,53 @@ function fillProfile(){
   $('p_phone').value=p.phone||''; $('p_email').value=p.email||''; $('p_npn').value=p.npn||'';
   $('p_website').value=p.website||''; $('p_address').value=p.address||'';
   stateGrid($('p_states'),p.states||[]);
+  fillNpnToggle();
+  fillBorrow();
   renderPromises(p);
   renderProducts(p);
   renderPhoto();
   renderSocialsEditor(p.socials||[]);
+}
+// NPN show/hide: one switch that drives the existing per-audience fields.npn flag.
+// Shown ON if the NPN currently appears for any audience (its default for clients).
+// Only an explicit toggle writes, so an untouched agent keeps today's NPN behavior.
+function fillNpnToggle(){
+  const t=$('npnTog'); if(!t) return;
+  const on=Object.values(AUD).some(a=>a&&a.fields&&a.fields.npn);
+  t.classList.toggle('on',on);
+  t.onclick=()=>{
+    const next=!t.classList.contains('on');
+    t.classList.toggle('on',next);
+    for(const a of Object.keys(AUD)){ AUD[a].fields=AUD[a].fields||{}; AUD[a].fields.npn=next; }
+    onDraft();
+  };
+}
+// Borrowed-license manager picker (shown only while the agent is unlicensed).
+function fillBorrow(){
+  const box=$('mgrBorrow'); if(!box) return;
+  const unlicensed = S.licensed===false;
+  box.hidden=!unlicensed;
+  if(!unlicensed) return;
+  const sel=$('mgrSel');
+  sel.innerHTML='<option value="">None — show as in training</option>';
+  (S.managers||[]).forEach(m=>{ const o=document.createElement('option'); o.value=m.id; o.textContent=m.name; if(m.id===S.managerId) o.selected=true; sel.appendChild(o); });
+  $('mgrNote').textContent = S.managerId ? 'Your card currently shows a verified license from your manager.' : '';
+  $('mgrSave').onclick=async()=>{
+    const b=$('mgrSave'); b.disabled=true; const old=b.textContent; b.textContent='Saving…';
+    try{
+      const r=await (await api(AB+'/api/admin/manager',{method:'POST',body:JSON.stringify({managerId:sel.value})})).json();
+      if(r.ok){ S.managerId=r.managerId||null; $('mgrNote').textContent = S.managerId ? 'Your card currently shows a verified license from your manager.' : ''; toast(S.managerId?'Manager set — your card shows a verified license':'Manager cleared'); }
+      else toast(r.error||'Could not save');
+    }catch(e){ toast('Could not save. Check your connection'); }
+    finally{ b.disabled=false; b.textContent=old; }
+  };
+}
+// Plan gate: hide Stats and Leads tabs on Starter (Pro/Agency/Meridian keep them).
+function gatePlan(){
+  const starter = S.plan==='starter';
+  document.querySelectorAll('.tab[data-tab="leads"],.tab[data-tab="stats"]').forEach(b=>{ b.hidden=starter; });
+  const note=$('planNote'); if(note) note.hidden=!starter;
+  if(starter && (curTab==='leads'||curTab==='stats')) curTab='card';
 }
 const SOCIAL_OPTS=[['facebook','Facebook'],['instagram','Instagram'],['linkedin','LinkedIn'],['youtube','YouTube'],['tiktok','TikTok'],['x','X (Twitter)'],['google','Google Reviews'],['website','Website'],['booking','Book a call'],['whatsapp','WhatsApp']];
 function socialRow(type,url){
