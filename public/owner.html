@@ -364,6 +364,13 @@ function renderAgents(){
       </div>
       <div class="muted" style="font-size:12px;margin:2px 0 6px"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${pr.dot};margin-right:6px;vertical-align:middle"></span>Last opened their dashboard: ${a.lastOpenedAt?fmtWhen(a.lastOpenedAt):'never yet'}</div>
       <div class="link-url">${esc(card)}</div>
+      ${a.licensed===false?`<div class="borrow" style="margin:7px 0;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <span class="muted" style="font-size:12px">Borrowed license (shows until they're licensed):</span>
+        <select class="borrowSel" style="min-width:190px;padding:7px 9px">
+          <option value="">None — shows unlicensed</option>
+          ${DATA.agents.filter(x=>x.licensed!==false && x.id!==a.id && x.agencyId===a.agencyId).map(m=>`<option value="${m.id}"${a.managerId===m.id?' selected':''}>${esc(m.name)}</option>`).join('')}
+        </select>
+      </div>`:''}
       <div class="acts">
         ${a.locked?'<button class="btn sm gold" data-act="unlock">🔓 Unlock</button>':''}
         <button class="btn sm" data-act="open">Open card</button>
@@ -394,6 +401,13 @@ function renderAgents(){
       else if(act==='toggle'){ await api('/api/owner/agents/'+id,{method:'PATCH',body:JSON.stringify({active:!a.active})}); loadDash(); }
       else if(act==='del'){ if(confirm('Delete '+a.name+' and all their data? This cannot be undone.')){ await api('/api/owner/agents/'+id,{method:'DELETE'}); loadDash(); toast('Agent deleted'); } }
     });
+    const bsel=el.querySelector('.borrowSel');
+    if(bsel) bsel.onchange=async()=>{
+      try{ const r=await (await api('/api/owner/agents/'+id,{method:'PATCH',body:JSON.stringify({managerId:bsel.value})})).json();
+        if(r.ok){ toast(bsel.value?('Borrowed license set for '+a.name):('Borrowed license cleared for '+a.name)); loadDash(); }
+        else toast(r.error||'Could not save'); }
+      catch(e){ toast('Could not save right now'); }
+    };
   });
 }
 

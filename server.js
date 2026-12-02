@@ -953,6 +953,7 @@ function agentPatch(body) {
   if (typeof body.active === "boolean") patch.active = body.active;
   if (typeof body.cardV2 === "boolean") patch.cardV2 = body.cardV2;
   if (typeof body.individual === "boolean") patch.individual = body.individual;
+  if (typeof body.managerId === "string") patch.managerId = body.managerId; // borrowed license; validated in updateAgent
   if (body.appearance && typeof body.appearance === "object") patch.appearance = body.appearance;
   if (body.password) patch.password = String(body.password);
   if (body.unlock) patch.unlock = true;
