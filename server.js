@@ -21,7 +21,7 @@ import {
   agentDenied, denyAgent, reinstateAgent, requestReinstate,
   isPlatformFrozen, setPlatformFrozen,
   childAgencies, agencyScopeIds,
-  listAgents, getAgent, getAgentBySlug, getAgentByEmail, createAgent, updateAgent, deleteAgent, agentSummary, agencyOf,
+  listAgents, getAgent, getAgentBySlug, getAgentByEmail, createAgent, updateAgent, deleteAgent, agentSummary, agencyOf, effectivePlan,
   listAccountRequests, addAccountRequest, setAccountRequestStatus,
 } from "./lib/model.js";
 import { cardPNG } from "./lib/og.js";
@@ -565,7 +565,17 @@ async function handleCard(agent, url, req) {
 
   const agc = agencyOf(agent);
   const compliance = [getDeveloper().compliance, agc && agc.compliance].filter(Boolean).join("\n\n");
-  const licensed = agent.licensed !== false; // unlicensed agents can't hold out as licensed
+  // Borrowed-license (additive, default = today): an unlicensed agent tied to a licensed
+  // manager in the same agency shows a real verified license using the MANAGER's NPN/states.
+  // The agent's own name still fronts the card. Any missing/invalid link falls back to today.
+  let licP = P, borrowed = false;
+  if (agent.licensed === false && agent.managerId) {
+    try {
+      const mgr = getAgent(agent.managerId);
+      if (mgr && mgr.agencyId === agent.agencyId && mgr.licensed !== false) { licP = normalizeProfile(mgr.profile); borrowed = true; }
+    } catch { /* fall back to today's unlicensed behavior */ }
+  }
+  const licensed = agent.licensed !== false || borrowed; // true once their own OR a borrowed manager license backs the card
   const base = { name: P.name, title: displayTitle(P, licensed), brand: P.brand, licensed, photo: agent.photoVer ? `/a/${agent.slug}/photo.jpg?v=${agent.photoVer}` : null, compliance, ver: agent.cardVer || 0 };
   if (revoked) return { ...base, revoked: true, f: {} };
   if (limited) return { ...base, limited: true, f: {} };
@@ -575,9 +585,9 @@ async function handleCard(agent, url, req) {
   const out = { ...base, f: { ...fields } };
   if (fields.phone) { out.phone = P.phone; out.phoneTel = P.phoneTel; }
   if (fields.email) out.email = P.email;
-  if (fields.npn) out.npn = P.npn;
+  if (fields.npn) out.npn = licP.npn;
   if (!fields.npn) out.f.nipr = false;
-  if (fields.states) out.states = statesFor(P.states, P.npn, P.name);
+  if (fields.states) out.states = statesFor(licP.states, licP.npn, licP.name);
   if (fields.promise) out.promises = P.promises;
   if (fields.products) out.products = P.products;
   if (P.socials && P.socials.length) out.socials = P.socials;
@@ -717,7 +727,11 @@ async function handleAdmin(agent, sub, method, body, req) {
     const agc0 = agencyOf(agent);
     const agencyColor = (agc0 && agc0.brand && agc0.brand.accent) || "#d4af37";
     const ap = normalizeAppearance(agent.appearance);
-    return { status: 200, data: { email: agent.profile.email, fields: FIELDS, stateNames: STATE_NAMES, profile: normalizeProfile(agent.profile), settings: S(), links: agent.links, mustChange: !!agent.mustChange, cardV2: agent.cardV2 === true, appearance: ap, individual: agent.individual === true, agencyColor, resolvedColors: resolveCardColors(agencyColor, ap, agent.individual === true), photo: agent.photoVer ? `/a/${agent.slug}/photo.jpg?v=${agent.photoVer}` : null, catalog: { products: DEFAULT_PRODUCTS, promises: DEFAULT_PROMISES } } };
+    // Licensed teammates in the same agency, for the borrowed-license picker (E3). Excludes self.
+    const managers = listAgents(agent.agencyId)
+      .filter((a) => a.id !== agent.id && a.licensed !== false)
+      .map((a) => ({ id: a.id, name: a.profile.name }));
+    return { status: 200, data: { email: agent.profile.email, fields: FIELDS, stateNames: STATE_NAMES, profile: normalizeProfile(agent.profile), settings: S(), links: agent.links, mustChange: !!agent.mustChange, cardV2: agent.cardV2 === true, appearance: ap, individual: agent.individual === true, agencyColor, resolvedColors: resolveCardColors(agencyColor, ap, agent.individual === true), photo: agent.photoVer ? `/a/${agent.slug}/photo.jpg?v=${agent.photoVer}` : null, catalog: { products: DEFAULT_PRODUCTS, promises: DEFAULT_PROMISES }, plan: effectivePlan(agent), licensed: agent.licensed !== false, managerId: agent.managerId || null, managers } };
   }
 
   if (sub === "profile" && method === "POST") {
@@ -750,6 +764,25 @@ async function handleAdmin(agent, sub, method, body, req) {
     const agc0 = agencyOf(agent);
     const agencyColor = (agc0 && agc0.brand && agc0.brand.accent) || "#d4af37";
     return { status: 200, data: { ok: true, appearance: agent.appearance, resolvedColors: resolveCardColors(agencyColor, agent.appearance, agent.individual === true) } };
+  }
+
+  // Set or clear the borrowed-license manager (E3). Only meaningful while this agent is unlicensed.
+  // Validates server-side: the manager must be a licensed teammate in the SAME agency.
+  if (sub === "manager" && method === "POST") {
+    const mid = str(body.managerId, 32);
+    if (mid) {
+      const m = getAgent(mid);
+      if (!m || m.agencyId !== agent.agencyId || m.id === agent.id || m.licensed === false) {
+        return { status: 400, data: { error: "Pick a licensed teammate in your agency." } };
+      }
+    }
+    try {
+      updateAgent(agent.id, { managerId: mid || null });
+    } catch (e) {
+      return { status: 400, data: { error: "Could not save that manager." } };
+    }
+    appendLog(agent.security, { t: Date.now(), ...w, event: mid ? "Set borrowed-license manager" : "Cleared borrowed-license manager" }, 300); save();
+    return { status: 200, data: { ok: true, managerId: agent.managerId || null } };
   }
 
   if (sub === "preview" && method === "POST") {
