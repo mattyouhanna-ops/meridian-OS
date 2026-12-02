@@ -1612,7 +1612,7 @@ const server = http.createServer(async (req, res) => {
     if (p === "/hub") return serveStatic(res, path.join(PUB, "hub.html"), "no-cache");
     // Home-page hero background (video + still). Served with byte ranges,
     // which Safari on iPhone needs before it will play a video at all.
-    const mm = p.match(/^\/media\/(hero-bg\.(?:mp4|jpg))$/);
+    const mm = p.match(/^\/media\/((?:hero-bg|card-demo)\.(?:mp4|jpg))$/);
     if (mm) return serveMedia(req, res, path.join(PUB, "media", mm[1]));
     if (p === "/" || p === "/home" || p === "/pricing" || p === "/landing") return serveStatic(res, path.join(PUB, "landing.html"), "no-cache");
     if (p === "/signup") return serveStatic(res, path.join(PUB, "signup.html"), "no-cache");

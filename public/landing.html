@@ -86,6 +86,8 @@
   .vbadge .dot{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--glow)}
   .mock .acts{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:18px}
   .mock .acts span{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13px;color:var(--ink)}
+  .herovid{position:relative;max-width:300px;margin:0 auto;aspect-ratio:9/16;border-radius:26px;overflow:hidden;border:1px solid var(--line);box-shadow:0 40px 90px -44px var(--glow);background:var(--panel)}
+  .herovid video{width:100%;height:100%;object-fit:cover;display:block}
   section{padding:56px 0}
   .shead{text-align:center;max-width:620px;margin:0 auto 40px}
   .shead h2{font-size:30px;font-weight:700;letter-spacing:-.3px}
@@ -171,12 +173,8 @@
     </div>
     <div class="trust">Early access opening soon. Get on the list in two taps.</div>
   </div>
-  <div class="mock">
-    <div class="av">A</div>
-    <div class="nm">Your Name</div>
-    <div class="ti">Licensed Life Insurance Agent</div>
-    <div class="vbadge"><span class="dot"></span> License verified</div>
-    <div class="acts"><span>Call</span><span>Text</span><span>Email</span><span>Get a quote</span></div>
+  <div class="herovid">
+    <video id="cardVid" autoplay muted loop playsinline preload="auto" poster="/media/card-demo.jpg"><source src="/media/card-demo.mp4" type="video/mp4"></video>
   </div>
 </div></div></header>
 
@@ -287,9 +285,9 @@
 // Nudge the hero video to play on phones. iOS Safari (especially in Low Power Mode)
 // often will not autoplay a background video until the first user gesture.
 (function(){
-  var v=document.querySelector('.hero-bg video');
-  if(!v) return;
-  function go(){ try{ var p=v.play(); if(p&&p.catch) p.catch(function(){}); }catch(_){} }
+  var vids=[].slice.call(document.querySelectorAll('.hero-bg video, #cardVid'));
+  if(!vids.length) return;
+  function go(){ vids.forEach(function(v){ try{ var p=v.play(); if(p&&p.catch) p.catch(function(){}); }catch(_){} }); }
   go();
   ['touchstart','pointerdown','click','scroll','keydown'].forEach(function(ev){
     window.addEventListener(ev, function once(){ go(); window.removeEventListener(ev, once); }, {passive:true});
