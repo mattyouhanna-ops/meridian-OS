@@ -53,9 +53,9 @@
 
     <label>Choose your plan</label>
     <div class="planpick" id="planpick">
-      <button type="button" data-plan="starter">Starter<span class="p">$29/agent</span></button>
-      <button type="button" data-plan="pro">Pro<span class="p">$59/agent</span></button>
-      <button type="button" data-plan="agency">Agency<span class="p">$25/agent</span></button>
+      <button type="button" data-plan="starter">Starter<span class="p">$29/member</span></button>
+      <button type="button" data-plan="pro">Pro<span class="p">$59/member</span></button>
+      <button type="button" data-plan="agency">Agency<span class="p">$25/member</span></button>
     </div>
 
     <form id="form" autocomplete="on">
@@ -64,7 +64,7 @@
       <label for="email">Work email</label>
       <input id="email" name="email" type="email" placeholder="you@company.com" required>
       <div id="agentsRow" style="display:none">
-        <label for="agents">How many agents? (you can change this anytime)</label>
+        <label for="agents">How many members? (you can change this anytime)</label>
         <input id="agents" name="agents" type="number" min="1" max="50" value="5" oninput="estimate()">
         <div id="estimate" class="trialline" style="margin-top:10px;color:var(--ink)"></div>
       </div>
@@ -78,7 +78,7 @@
   </div>
 </div>
 <script>
-  var PLANS = { starter:{n:"Starter",p:"$29/agent"}, pro:{n:"Pro",p:"$59/agent"}, agency:{n:"Agency",p:"$25/agent"} };
+  var PLANS = { starter:{n:"Starter",p:"$29/member"}, pro:{n:"Pro",p:"$59/member"}, agency:{n:"Agency",p:"$25/member"} };
   var plan = "pro";
   function qp(k){ try{ return new URLSearchParams(location.search).get(k)||"" }catch(e){ return "" } }
   function setPlan(id){
@@ -95,7 +95,7 @@
     if(n<1)n=1; if(n>50)n=50;
     var total=149 + 25*n;
     document.getElementById("estimate").textContent =
-      "After your free trial: $149 agency fee + $25 × " + n + " agents = $" + total + "/mo";
+      "After your free trial: $149 agency fee + $25 × " + n + " members = $" + total + "/mo";
   }
   document.getElementById("planpick").addEventListener("click", function(e){ var b=e.target.closest("button[data-plan]"); if(b) setPlan(b.dataset.plan); });
   setPlan((qp("plan")||"pro").toLowerCase());
