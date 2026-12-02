@@ -41,3 +41,11 @@ Short running notes so any session can pick up. Read this first.
 - To turn a lapsed agency off, set licenseUntil to the PAST. Never clear (null = unlimited).
 - Secrets (STRIPE_*) live in Railway env vars only. Never in code, never printed, never committed.
 - Push only when Matt asks (he has been saying deploy each time).
+
+## Direction (2026-12-01, late)
+- DOMAIN SETTLED: leave getmeridianos.up.railway.app as-is. Platform = Ingenium One; getmeridianos stays the host for Meridian's cards (/a/<slug>). Matt rejected (1) bare root = his own card and (2) building a separate Meridian landing. No change needed; bare root shows the Ingenium One home, which fits "whole thing is Ingenium One."
+- VISION: full white-label. Every agency gets its own NAME + LOOK + customizations (Meridian branded as Meridian, next shop as theirs). Platform already stores agency.brand (name, accent, logo); the full version = per-agency palette/look/branded dashboard. This is the agent+agency customization project (see PLAN-agent-dashboard.md) to build in a focused session.
+- SIGNUP ALERT: live (deployed b642ab9) - emails PLATFORM_ALERT_EMAIL||DEV_EMAIL on each new signup, fire-and-forget.
+- IO FAVICON: deployed (050fac3). public/io-favicon.svg on landing/signup/login/terms/privacy. Meridian crest kept on index.html (client card) + dev.html. owner.html still Meridian crest (flip when theming agency dashboards).
+- TESTIMONIALS: later - add a testimonials section to the home page for visitors (Matt's request, not urgent).
+- PLAN-agent-dashboard.md written by planner: Groups A-E. Group A (collapsible editor + share speed dial) is front-end only and safe. Open decisions Q1-Q5 at bottom (borrowed-license set-once-vs-per-deal, treat comped Meridian as Agency for stats/leads, which palettes + names, borrowed-license card wording, per-agent vs per-agency plan). Get Matt's answers before Groups C/D/E.
