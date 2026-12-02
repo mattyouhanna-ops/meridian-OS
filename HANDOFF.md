@@ -35,6 +35,8 @@ Short running notes so any session can pick up. Read this first.
 
 - HERO DEMO VIDEO (2026-12-02, deployed 493ab00). The static card mock in the hero is replaced by Matt's AI demo video. Files: public/media/card-demo.mp4 (1.1MB, 720x1280 9:16, faststart, muted, from ElevenLabs Seedance upload) + card-demo.jpg poster. landing.html: .herovid frame (max 300px, 9:16, rounded) with autoplay/muted/loop/playsinline #cardVid; old .mock markup removed (.mock CSS left in place, now unused). serveMedia route regex widened to (hero-bg|card-demo).(mp4|jpg). Autoplay-nudge now covers both videos. Matt reviewing live ("we'll watch and see"); edits likely. Undo: revert 493ab00 (restores the static card mock).
 
+- PRICING HIDDEN FOR PRE-LAUNCH (2026-12-02, deployed 22ffb05). Removed the #pricing section (3 tiers) from public/landing.html for the waitlist phase. Nav "Pricing" link removed; hero second button "See pricing" -> "See how it works" (#how). Signup flow + /signup?plan= still work; only the public display is gone. Restore: git revert 22ffb05. (#pricing CSS left in place, unused.) Tiers were Starter $29, Pro $59, Agency $25/agent + $149/mo.
+
 ## Next
 - GO LIVE (only when Matt says): flip Stripe out of test, create LIVE products + tax codes, swap price ids (or set STRIPE_PRICE_* live) and STRIPE_SECRET_KEY to live, re-register webhook in live. Confirm Managed Payments 3.5% + business verification.
 - Dashboard redesign prototype published as artifact "Card editor (test)" (collapsible sections, sub-tabs for How I can help / My promise, clickable US tile map for states, headshot + office location). Awaiting Matt's feedback; not wired to backend yet.
