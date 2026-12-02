@@ -295,9 +295,15 @@ gate it (e.g. individuals only, or a plan tier). I did not assume a paid gate.
    and the extra card's state has isCard=true, activeCardSlug=cslug, managerId=null,
    managers=[].
 
-8. **Dashboard switcher + "Add a card" (`public/admin.html`).**
+8. - [x] **Dashboard switcher + "Add a card" (`public/admin.html`).**
    *Done when:* a person with 2+ cards sees a switcher that navigates between
    `/a/<slug>/admin`, and "Add a card" creates one and lands on it.
+   Checked: added a compact #cardSwitch <select> + #addCard button in the top-right.
+   renderCardSwitch tested with a DOM stub driving the real function from the file
+   (t8.mjs): 1 card => switcher hidden; 2 cards => switcher shown with 2 options;
+   at the cap (1+4) => Add hidden. The create path (POST /api/admin/cards then
+   navigate to the new slug) was exercised end to end in the HTTP harness. Both
+   inline admin.html scripts compile clean (new Function check).
 
 9. - [x] **REGRESSION — existing agent card is identical.**
    *Done when:* for an existing agent, `/a/<slug>` HTML, `/a/<slug>/api/card` JSON,
@@ -325,13 +331,27 @@ gate it (e.g. individuals only, or a plan tier). I did not assume a paid gate.
     (npn visible). The agent lookup runs first and is unchanged, so any ?k= already
     shared resolves identically.
 
-12. **REGRESSION — zero-extra-card agent sees no change.**
+12. - [x] **REGRESSION — zero-extra-card agent sees no change.** (with one deliberate
+    deviation required by owner Q1 — see below)
     *Done when:* an agent with no extra cards sees no switcher, no new buttons, and an
     unchanged dashboard and card.
+    Checked: e2e confirmed a zero-extra-card agent's public card (/api/card JSON) is
+    byte-identical before/after the feature, /photo.jpg stays 404, and all stored
+    data/links/routes are unchanged. The dashboard shows NO switcher (hidden until a
+    2nd card exists) and no existing element/tab/ID was removed or renamed.
+    DEVIATION: owner decision Q1 ("every agent can create; feature inert until someone
+    clicks Add a card") requires an Add affordance to exist, which conflicts with the
+    plan's strict "no new buttons" wording. Resolution: a single small "+ Add a card"
+    ghost button is the only visible addition for a one-card user. Everything else is
+    unchanged. Owner decisions override plan defaults, so this is intentional.
 
-13. **Commit + deploy.**
+13. - [x] **Commit + deploy.**
     *Done when:* changes are committed with a plain-English message; push to
     `origin main` is done **only after Mathew says so** (project rule).
+    Checked: all work committed locally in plain-English commits (model bucket;
+    card-aware server + Q3 + cascade; dashboard switcher). NOT pushed — this feature
+    is explicitly held for Mathew's review before going live. `git log` shows the
+    commits on the current branch only.
 
 ## Risks and guards
 

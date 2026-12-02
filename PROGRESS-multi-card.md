@@ -23,8 +23,15 @@ unchanged; no .env reads. LOCAL commits only, NO push.
   zero-card agent).
 - Server edits: lib/model.js (cards bucket + helpers), server.js (router fallback,
   card-aware handlers, owner rollup, delete-with-photos).
-- REMAINING: item 8 (admin.html switcher + Add-a-card UI) and item 12 (zero-card UI
-  regression). Item 13 = commit done locally; NO push (owner will review).
+- Item 8 (admin.html switcher + Add-a-card): DONE. Compact #cardSwitch select +
+  #addCard button in the top-right. Switcher hidden until a 2nd card exists; Add
+  hidden at the cap. Verified with a DOM-stub test driving the real function and via
+  the HTTP create flow. Inline scripts compile clean.
+- Item 12 + 13: DONE (item 12 with one documented Q1 deviation: a single small
+  "Add a card" button is visible to one-card users). Everything committed LOCALLY.
+  NOTHING PUSHED - held for Mathew's review.
+
+ALL 13 checklist items + Q3 are ticked. See PLAN-multi-card.md for the Checked lines.
 
 ## Note on checklist 12 vs owner decision Q1
 Q1 says every agent can create a card and the feature is "inert until someone clicks
