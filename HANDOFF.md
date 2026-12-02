@@ -49,3 +49,9 @@ Short running notes so any session can pick up. Read this first.
 - IO FAVICON: deployed (050fac3). public/io-favicon.svg on landing/signup/login/terms/privacy. Meridian crest kept on index.html (client card) + dev.html. owner.html still Meridian crest (flip when theming agency dashboards).
 - TESTIMONIALS: later - add a testimonials section to the home page for visitors (Matt's request, not urgent).
 - PLAN-agent-dashboard.md written by planner: Groups A-E. Group A (collapsible editor + share speed dial) is front-end only and safe. Open decisions Q1-Q5 at bottom (borrowed-license set-once-vs-per-deal, treat comped Meridian as Agency for stats/leads, which palettes + names, borrowed-license card wording, per-agent vs per-agency plan). Get Matt's answers before Groups C/D/E.
+
+## Dashboard build decisions (2026-12-01, from Matt)
+- Q1 borrowed license: SET ONCE (each unlicensed agent tied to one manager whose license shows). Not per-deal.
+- Q2 stats/leads: treat comped Meridian (and any comped/no-plan agency) as TOP TIER so they keep Stats + Leads.
+- Q3 palettes: give a WIDE variety, NOT locked to Black Lightning. Published palette board artifact "Card palette board" (20 palettes on sample cards) for Matt to pick from. Wire chosen set into the solo-agent picker (Group C), replacing the 5 raw swatches at admin.html.
+- Group A started + deployed (commit 0bb000c): Card tab profile panel is now collapsible (Profile & photo / Licensed states / Social & links) with share bar pinned on top. Layout only, all IDs + save wiring preserved. Still to do in A: states-map swap (A2), pull How-I-can-help/My-promise/quote/QR into the collapsible page.
