@@ -82,7 +82,8 @@ input:focus,textarea:focus{border-color:#22c8ff}
     <input id="email" type="email" autocomplete="username" inputmode="email" placeholder="you@email.com" required>
     <label for="pass">Password</label>
     <input id="pass" type="password" autocomplete="current-password" placeholder="Your password" required>
-    <button class="btn" id="go" type="submit" style="margin-top:18px">Sign in</button>
+    <label for="remember" style="display:flex;align-items:center;gap:8px;margin:14px 0 2px;font-size:13px;color:#a9a9af;cursor:pointer"><input id="remember" type="checkbox" style="width:auto;margin:0"> Remember me for 30 days</label>
+    <button class="btn" id="go" type="submit" style="margin-top:16px">Sign in</button>
     <div class="err" id="loginErr"></div>
     <div class="foot">POWERED BY MERIDIAN OS</div>
   </form>
@@ -156,7 +157,7 @@ $('vLogin').addEventListener('submit',async e=>{
   if(!email||!pass){ $('loginErr').textContent='Enter your email and password.'; return; }
   $('go').disabled=true; $('go').textContent='Signing in…';
   try{
-    const r=await fetch('/api/login',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({email,passcode:pass})});
+    const r=await fetch('/api/login',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({email,passcode:pass,remember:$('remember').checked})});
     const j=await r.json();
     if(j.ok&&j.url){ return route(j.url); }
     $('loginErr').textContent=j.error||'Could not sign in.';

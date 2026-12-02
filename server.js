@@ -708,7 +708,7 @@ async function handleAgentAuth(agent, action, method, body, req) {
     if (email === agent.profile.email && checkPass(pass, agent.passHash)) {
       agentLoginOk(agent.id);
       appendLog(agent.security, { t: Date.now(), ...w, event: "Signed in (" + email + ")" }, 300); save();
-      return { status: 200, data: { ok: true, mustChange: !!agent.mustChange }, cookie: makeSessionCookie("agent", agent.id) };
+      return { status: 200, data: { ok: true, mustChange: !!agent.mustChange }, cookie: makeSessionCookie("agent", agent.id, !!body.remember) };
     }
     const lu = agentLoginFail(agent.id);
     appendLog(agent.security, { t: Date.now(), ...w, event: "Wrong passcode" }, 300); save();
@@ -988,7 +988,13 @@ function agencyLeads(agencyId) {
 // ====================================================================
 const ownerLock = new Map();
 async function handleOwner(sub, method, body, req) {
-  if (sub === "me" && method === "GET") { const ag = ownerSession(req); return ag ? { status: 200, data: { ok: true, email: ag.ownerEmail, agency: ag.name, brand: ag.brand, mustChange: !!ag.ownerMustChange, licensed: agencyLicensed(ag), daysLeft: licenseDaysLeft(ag), hasBilling: !!(billingOn() && ag.stripeCustomerId) } } : { status: 401, data: { ok: false } }; }
+  if (sub === "me" && method === "GET") { const ag = ownerSession(req); if (!ag) return { status: 401, data: { ok: false } };
+    const hasBilling = !!(billingOn() && ag.stripeCustomerId);
+    // Trial is over once the 7-day window from signup has elapsed. Only billing agencies
+    // (not Meridian/comped, which have no Stripe customer) ever get sent to the billing tab.
+    const trialOver = hasBilling && Date.now() > ((ag.createdAt || 0) + TRIAL_DAYS * 86400000);
+    return { status: 200, data: { ok: true, email: ag.ownerEmail, agency: ag.name, brand: ag.brand, mustChange: !!ag.ownerMustChange, licensed: agencyLicensed(ag), daysLeft: licenseDaysLeft(ag), hasBilling, openBilling: trialOver } };
+  }
   if (method !== "GET" && !sameOrigin(req)) return { status: 403, data: { error: "Not allowed" } };
 
   if (sub === "login" && method === "POST") {
@@ -1000,7 +1006,7 @@ async function handleOwner(sub, method, body, req) {
       if (until0) return { status: 423, data: lockedBody(until0, "owner") };
       if (checkPass(String(body.passcode || ""), ag.ownerPassHash)) {
         ownerLoginOk(ag.id);
-        return { status: 200, data: { ok: true, mustChange: !!ag.ownerMustChange }, cookie: makeSessionCookie("owner", ag.id) };
+        return { status: 200, data: { ok: true, mustChange: !!ag.ownerMustChange }, cookie: makeSessionCookie("owner", ag.id, !!body.remember) };
       }
       const lu = ownerLoginFail(ag.id);
       return lu ? { status: 423, data: lockedBody(lu, "owner") } : { status: 401, data: { error: "Email or password is incorrect." } };
@@ -1514,12 +1520,13 @@ const server = http.createServer(async (req, res) => {
       const body = await readBody(req);
       const email = String(body.email || "").trim().toLowerCase();
       const pass = String(body.passcode || body.password || "");
+      const remember = !!body.remember;
       await new Promise((r) => setTimeout(r, 300));
       if (!email || !pass) return sendJSON(res, 400, { error: "Enter your email and password." });
       // 1) developer
       const dev = getDeveloper();
       if (dev && email === dev.email && checkPass(pass, dev.passHash))
-        return sendJSON(res, 200, { ok: true, role: "dev", url: "/dev", mustChange: !!dev.mustChange }, { "set-cookie": makeSessionCookie("dev", "dev") });
+        return sendJSON(res, 200, { ok: true, role: "dev", url: "/dev", mustChange: !!dev.mustChange }, { "set-cookie": makeSessionCookie("dev", "dev", remember) });
       // Platform frozen: only the developer (handled above) can get in.
       if (isPlatformFrozen()) return sendJSON(res, 503, { error: "Meridian OS is temporarily unavailable. Please check back shortly." });
       // 2) agency owner
@@ -1527,7 +1534,7 @@ const server = http.createServer(async (req, res) => {
       if (ag && ag.ownerPassHash) {
         const until = ownerLocked(ag);
         if (until) return sendJSON(res, 423, lockedBody(until, "owner"));
-        if (checkPass(pass, ag.ownerPassHash)) { ownerLoginOk(ag.id); return sendJSON(res, 200, { ok: true, role: "owner", url: "/owner", mustChange: !!ag.ownerMustChange }, { "set-cookie": makeSessionCookie("owner", ag.id) }); }
+        if (checkPass(pass, ag.ownerPassHash)) { ownerLoginOk(ag.id); return sendJSON(res, 200, { ok: true, role: "owner", url: "/owner", mustChange: !!ag.ownerMustChange }, { "set-cookie": makeSessionCookie("owner", ag.id, remember) }); }
         const lu = ownerLoginFail(ag.id);
         return lu ? sendJSON(res, 423, lockedBody(lu, "owner")) : sendJSON(res, 401, { error: "Email or password is incorrect." });
       }
@@ -1537,7 +1544,7 @@ const server = http.createServer(async (req, res) => {
         if (agentDenied(agent)) return sendJSON(res, 403, { error: "Your access has been revoked. You can request to have it restored.", denied: true, slug: agent.slug });
         const until = agentLocked(agent);
         if (until) return sendJSON(res, 423, lockedBody(until, "agent"));
-        if (checkPass(pass, agent.passHash)) { agentLoginOk(agent.id); return sendJSON(res, 200, { ok: true, role: "agent", url: "/a/" + agent.slug + "/admin", mustChange: !!agent.mustChange }, { "set-cookie": makeSessionCookie("agent", agent.id) }); }
+        if (checkPass(pass, agent.passHash)) { agentLoginOk(agent.id); return sendJSON(res, 200, { ok: true, role: "agent", url: "/a/" + agent.slug + "/admin", mustChange: !!agent.mustChange }, { "set-cookie": makeSessionCookie("agent", agent.id, remember) }); }
         const lu = agentLoginFail(agent.id);
         return lu ? sendJSON(res, 423, lockedBody(lu, "agent")) : sendJSON(res, 401, { error: "Email or password is incorrect." });
       }

@@ -94,6 +94,7 @@
       <p class="muted">Control every agent's card from one place.</p>
       <label>Email</label><input id="l_email" type="email" autocomplete="username" placeholder="you@email.com">
       <label>Password</label><input id="l_pass" type="password" autocomplete="current-password" placeholder="Your owner password">
+      <label style="display:flex;align-items:center;gap:8px;margin:12px 0 2px;font-weight:400;cursor:pointer"><input id="l_remember" type="checkbox" style="width:auto;margin:0"> Remember me for 30 days</label>
       <div class="err" id="l_err"></div>
       <button class="btn gold" id="l_go" style="width:100%;margin-top:6px">Sign in</button>
     </div>
@@ -243,16 +244,25 @@ const first=n=>String(n||'').trim().split(/\s+/)[0]||'there';
 (function(){ var V=null; function chk(){ fetch('/api/version',{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){ if(V&&j.v&&j.v!==V){ location.reload(); } V=j.v; }).catch(function(){}); } chk(); document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible') chk(); }); })();
 async function boot(){
   const me=await api('/api/owner/me');
-  if(me.ok){ const d=await me.json(); if(d.ok){ if(d.hasBilling) $('billingCard').classList.remove('hide'); return loadDash(); } }
+  if(me.ok){ const d=await me.json(); if(d.ok){
+    if(d.hasBilling) $('billingCard').classList.remove('hide');
+    await loadDash();
+    if(d.openBilling) openBillingTab();  // trial over -> land on Billing
+    return;
+  } }
   showLogin();
+}
+function openBillingTab(){
+  var s=document.querySelector('[data-tab=settings]');
+  if(s){ s.click(); setTimeout(function(){ var c=$('billingCard'); if(c&&!c.classList.contains('hide')) c.scrollIntoView({behavior:'smooth',block:'start'}); },80); }
 }
 function showLogin(){ $('gate').classList.remove('hide'); $('app').classList.add('hide'); $('signout').classList.add('hide'); }
 function showApp(){ $('gate').classList.add('hide'); $('app').classList.remove('hide'); $('signout').classList.remove('hide'); }
 
 $('l_go').onclick=async()=>{
   $('l_err').textContent='';
-  const r=await (await api('/api/owner/login',{method:'POST',body:JSON.stringify({email:$('l_email').value.trim(),passcode:$('l_pass').value})})).json();
-  if(r.ok){ loadDash(); } else $('l_err').textContent=r.error||'Sign in failed.';
+  const r=await (await api('/api/owner/login',{method:'POST',body:JSON.stringify({email:$('l_email').value.trim(),passcode:$('l_pass').value,remember:$('l_remember')&&$('l_remember').checked})})).json();
+  if(r.ok){ boot(); } else $('l_err').textContent=r.error||'Sign in failed.';
 };
 $('l_pass').addEventListener('keydown',e=>{if(e.key==='Enter')$('l_go').click();});
 
