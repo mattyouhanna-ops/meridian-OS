@@ -216,6 +216,11 @@
         <div class="err" id="pc_err"></div>
         <button class="btn gold" id="pc_go" style="margin-top:10px">Update password</button>
       </div>
+      <div class="card hide" id="billingCard">
+        <h2>Billing</h2>
+        <p class="muted">Update your card, see past invoices, or cancel your plan. Opens a secure Stripe page.</p>
+        <button class="btn ghost sm" id="manageBilling">Manage billing</button>
+      </div>
       <div class="card">
         <h2>Account</h2>
         <p class="muted">Signed in as <b id="who"></b>.</p>
@@ -238,7 +243,7 @@ const first=n=>String(n||'').trim().split(/\s+/)[0]||'there';
 (function(){ var V=null; function chk(){ fetch('/api/version',{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){ if(V&&j.v&&j.v!==V){ location.reload(); } V=j.v; }).catch(function(){}); } chk(); document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible') chk(); }); })();
 async function boot(){
   const me=await api('/api/owner/me');
-  if(me.ok){ const d=await me.json(); if(d.ok){ return loadDash(); } }
+  if(me.ok){ const d=await me.json(); if(d.ok){ if(d.hasBilling) $('billingCard').classList.remove('hide'); return loadDash(); } }
   showLogin();
 }
 function showLogin(){ $('gate').classList.remove('hide'); $('app').classList.add('hide'); $('signout').classList.add('hide'); }
@@ -485,6 +490,14 @@ $('pc_go').onclick=async()=>{
 };
 async function signOut(){ await api('/api/owner/logout',{method:'POST'}); showLogin(); }
 $('signout').onclick=signOut; $('signout2').onclick=signOut;
+$('manageBilling').onclick=async()=>{
+  const btn=$('manageBilling'); btn.disabled=true; const old=btn.textContent; btn.textContent='Opening...';
+  try{
+    const r=await (await api('/api/owner/billing-portal',{method:'POST',body:'{}'})).json();
+    if(r&&r.url){ location.href=r.url; return; }
+    toast(r&&r.error?r.error:'Could not open billing.'); btn.disabled=false; btn.textContent=old;
+  }catch(e){ toast('Could not open billing.'); btn.disabled=false; btn.textContent=old; }
+};
 
 boot();
 </script>

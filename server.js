@@ -28,7 +28,7 @@ import { cardPNG } from "./lib/og.js";
 import { alertNewLead, sendEmail, welcomeEmailHTML, emailStatus, sendTestEmail, emailHealth, sendCardShare } from "./lib/notify.js";
 import { vapidPublicKey, addSubscription, pushToAgent } from "./lib/push.js";
 import { normalizePlan, TRIAL_DAYS } from "./lib/plans.js";
-import { billingOn, createCheckoutForSignup, verifyWebhook } from "./lib/billing.js";
+import { billingOn, createCheckoutForSignup, verifyWebhook, createBillingPortalSession } from "./lib/billing.js";
 import { initScanner, createScan, listNotes, getNote, notePhoto, retryNote, deleteNote, setTodo, resolveUnclear } from "./lib/scanner.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -937,7 +937,7 @@ function agencyLeads(agencyId) {
 // ====================================================================
 const ownerLock = new Map();
 async function handleOwner(sub, method, body, req) {
-  if (sub === "me" && method === "GET") { const ag = ownerSession(req); return ag ? { status: 200, data: { ok: true, email: ag.ownerEmail, agency: ag.name, brand: ag.brand, mustChange: !!ag.ownerMustChange, licensed: agencyLicensed(ag), daysLeft: licenseDaysLeft(ag) } } : { status: 401, data: { ok: false } }; }
+  if (sub === "me" && method === "GET") { const ag = ownerSession(req); return ag ? { status: 200, data: { ok: true, email: ag.ownerEmail, agency: ag.name, brand: ag.brand, mustChange: !!ag.ownerMustChange, licensed: agencyLicensed(ag), daysLeft: licenseDaysLeft(ag), hasBilling: !!(billingOn() && ag.stripeCustomerId) } } : { status: 401, data: { ok: false } }; }
   if (method !== "GET" && !sameOrigin(req)) return { status: 403, data: { error: "Not allowed" } };
 
   if (sub === "login" && method === "POST") {
@@ -1000,6 +1000,16 @@ async function handleOwner(sub, method, body, req) {
     if (!checkPass(String(body.current || ""), ag.ownerPassHash)) return { status: 401, data: { error: "Current password is incorrect." } };
     if (String(body.next || "").length < 8) return { status: 400, data: { error: "New password must be at least 8 characters." } };
     setOwnerPass(ag.id, String(body.next)); return { status: 200, data: { ok: true } };
+  }
+  if (sub === "billing-portal" && method === "POST") {
+    if (!billingOn() || !ag.stripeCustomerId) return { status: 400, data: { error: "Billing isn't set up on this account." } };
+    try {
+      const { url } = await createBillingPortalSession({ customerId: ag.stripeCustomerId, returnUrl: `${originOf(req)}/owner` });
+      return { status: 200, data: { ok: true, url } };
+    } catch (e) {
+      console.error("billing-portal error:", (e && e.message) || e);
+      return { status: 502, data: { error: "Couldn't open the billing page. Please try again." } };
+    }
   }
   return { status: 404, data: { error: "Not found" } };
 }
