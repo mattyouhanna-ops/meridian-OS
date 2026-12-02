@@ -264,5 +264,19 @@
   });
 })();
 </script>
+<script>
+// Nudge the hero video to play on phones. iOS Safari (especially in Low Power Mode)
+// often will not autoplay a background video until the first user gesture.
+(function(){
+  var v=document.querySelector('.hero-bg video');
+  if(!v) return;
+  function go(){ try{ var p=v.play(); if(p&&p.catch) p.catch(function(){}); }catch(_){} }
+  go();
+  ['touchstart','pointerdown','click','scroll','keydown'].forEach(function(ev){
+    window.addEventListener(ev, function once(){ go(); window.removeEventListener(ev, once); }, {passive:true});
+  });
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden) go(); });
+})();
+</script>
 </body>
 </html>
