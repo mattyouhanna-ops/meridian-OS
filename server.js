@@ -990,10 +990,13 @@ const ownerLock = new Map();
 async function handleOwner(sub, method, body, req) {
   if (sub === "me" && method === "GET") { const ag = ownerSession(req); if (!ag) return { status: 401, data: { ok: false } };
     const hasBilling = !!(billingOn() && ag.stripeCustomerId);
-    // Trial is over once the 7-day window from signup has elapsed. Only billing agencies
-    // (not Meridian/comped, which have no Stripe customer) ever get sent to the billing tab.
-    const trialOver = hasBilling && Date.now() > ((ag.createdAt || 0) + TRIAL_DAYS * 86400000);
-    return { status: 200, data: { ok: true, email: ag.ownerEmail, agency: ag.name, brand: ag.brand, mustChange: !!ag.ownerMustChange, licensed: agencyLicensed(ag), daysLeft: licenseDaysLeft(ag), hasBilling, openBilling: trialOver } };
+    const licensed = agencyLicensed(ag);
+    // Land the owner on Billing only when payment needs attention: trial ended without
+    // paying, or a later payment failed / the subscription lapsed (licence no longer active).
+    // Healthy paying owners stay licensed and open on the normal dashboard. Meridian/comped
+    // (no Stripe customer) are never sent to Billing.
+    const openBilling = hasBilling && !licensed;
+    return { status: 200, data: { ok: true, email: ag.ownerEmail, agency: ag.name, brand: ag.brand, mustChange: !!ag.ownerMustChange, licensed, daysLeft: licenseDaysLeft(ag), hasBilling, openBilling } };
   }
   if (method !== "GET" && !sameOrigin(req)) return { status: 403, data: { error: "Not allowed" } };
 
