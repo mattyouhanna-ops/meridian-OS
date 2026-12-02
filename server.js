@@ -1614,7 +1614,8 @@ const server = http.createServer(async (req, res) => {
     // which Safari on iPhone needs before it will play a video at all.
     const mm = p.match(/^\/media\/((?:hero-bg|card-demo)\.(?:mp4|jpg))$/);
     if (mm) return serveMedia(req, res, path.join(PUB, "media", mm[1]));
-    if (p === "/" || p === "/home" || p === "/pricing" || p === "/landing") return serveStatic(res, path.join(PUB, "landing.html"), "no-cache");
+    if (p === "/" || p === "/home" || p === "/landing") return serveStatic(res, path.join(PUB, "landing.html"), "no-cache");
+    if (p === "/pricing" || p === "/billing") return serveStatic(res, path.join(PUB, "pricing.html"), "no-cache");
     if (p === "/signup") return serveStatic(res, path.join(PUB, "signup.html"), "no-cache");
     if (p === "/terms" || p === "/terms-of-service") return serveStatic(res, path.join(PUB, "terms.html"), "no-cache");
     if (p === "/privacy" || p === "/privacy-policy") return serveStatic(res, path.join(PUB, "privacy.html"), "no-cache");
