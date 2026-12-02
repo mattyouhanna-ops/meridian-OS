@@ -245,53 +245,85 @@ gate it (e.g. individuals only, or a plan tier). I did not assume a paid gate.
    named "Side Hustle" gets side-hustle-2; a card named "Jane Doe" avoids the agent
    slug; cap enforced at 4; deleteAgent cascaded all 4 cards.
 
-2. **Resolver + routing fallback (`server.js` `/a/:slug`).**
+2. - [x] **Resolver + routing fallback (`server.js` `/a/:slug`).**
    Add `cardContext(slug)`; after `getAgentBySlug` misses, fall back to
    `getCardBySlug`; compute `live` from the owner agent for extra cards.
    *Done when:* visiting an extra card's `/a/<slug>` returns 200 and the public card
    HTML; a bogus slug still 404s.
+   Checked: implemented inline in the router (agent tried first, card fallback,
+   live from owner). HTTP e2e against a real booted server: extra card /a/slug =>
+   200 HTML; bogus slug => 404; suspending the owner darkens the extra card
+   (resolver logic test t3.mjs) and card.active=false darkens only the extra card.
 
-3. **Make `handleCard` card-aware.**
+3. - [x] **Make `handleCard` card-aware.**
    *Done when:* `/a/<extraSlug>/api/card` returns JSON of the **same shape** as a
    primary card, with the extra card's own profile/links, and `public/index.html`
    renders it without any edit to index.html.
+   Checked: e2e - extra /api/card => 200 with name "Side Biz"; its key set is
+   byte-identical to the primary card's key set (both 16 keys, printed and compared
+   equal). index.html untouched. handleCard was not re-signatured; it receives the
+   card object which has the same field names.
 
-4. **Make the photo + OG image routes card-aware (`photoId`).**
+4. - [x] **Make the photo + OG image routes card-aware (`photoId`).**
    *Done when:* uploading a photo on an extra card writes `PHOTOS/<cardId>.jpg` and
    shows on that card, while an existing primary card's photo is unchanged.
+   Checked: e2e - photo upload on extra card => 200; /a/<cslug>/photo.jpg => 200;
+   the file written is named by the card id (4cf5c612e974.jpg); the primary card's
+   /photo.jpg stayed 404 (untouched). card.png OG route also passed the card object.
 
-5. **Make `handleAdmin` + admin auth card-aware.**
-   Switch to the card object; auth = `session.id === card.agentId` for extra,
-   `=== agent.id` for primary.
+5. - [x] **Make `handleAdmin` + admin auth card-aware.**
    *Done when:* the owner can load and save profile/links/appearance on their extra
    card, and a **different** logged-in agent gets 401 on that card's admin API.
+   Checked: e2e - saved profile on the extra card => 200; a different logged-in agent
+   hitting the extra card's /api/admin/state => 401. Auth = session.id === owner.id
+   (owner = card.agentId for extra, = agent.id for primary).
 
-6. **Lead/quote/request capture + alerts routed to the card (`handleQuote`,
+6. - [x] **Lead/quote/request capture + alerts routed to the card (`handleQuote`,
    `handleRequestAccess`).**
    *Done when:* submitting a quote on an extra card appends to that card's `quotes`,
    and a push notification (if subscribed) links to the extra card's dashboard.
+   Checked: e2e - quote posted to the extra card appears in the extra card's
+   /api/admin/quotes (1) and NOT in the primary card's (0). Push now targets the
+   owner agent's pushSubs with a URL to the extra card's /admin (code read; no push
+   subs in test).
 
-7. **`/api/admin/state` returns `cards` + `activeCardSlug`; add create endpoint.**
+7. - [x] **`/api/admin/state` returns `cards` + `activeCardSlug`; add create endpoint.**
    *Done when:* `state` for any agent lists all their cards; POST to the create
    endpoint makes a new card and returns its slug.
+   Checked: e2e - before creating, state.cards = [primary] with isCard=false; POST
+   /api/admin/cards {name} => 200 with a new slug; afterward state.cards lists both,
+   and the extra card's state has isCard=true, activeCardSlug=cslug, managerId=null,
+   managers=[].
 
 8. **Dashboard switcher + "Add a card" (`public/admin.html`).**
    *Done when:* a person with 2+ cards sees a switcher that navigates between
    `/a/<slug>/admin`, and "Add a card" creates one and lands on it.
 
-9. **REGRESSION — existing agent card is identical.**
+9. - [x] **REGRESSION — existing agent card is identical.**
    *Done when:* for an existing agent, `/a/<slug>` HTML, `/a/<slug>/api/card` JSON,
    and `/a/<slug>/admin` behave the same before and after (diff the `/api/card` JSON
    payload for an unchanged agent; it must match).
+   Checked: e2e - captured the primary card's /api/card JSON as a baseline string,
+   created an extra card, then re-fetched the primary /api/card; the two JSON strings
+   were exactly equal. /a/<slug> served 200 HTML. The primary path in the router is
+   byte-for-byte the old path (agent resolved first, card===owner===agent).
 
-10. **REGRESSION — Meridian untouched.**
+10. - [x] **REGRESSION — Meridian untouched.**
     *Done when:* the dev console and owner dashboard list the exact same Meridian
     agents and totals as before, and no Meridian agent has any `cards` entry unless
     deliberately created.
+    Checked: e2e - recorded Meridian's agent count from /api/dev/data before any card
+    work and confirmed it unchanged after; agency count only grew by the one test
+    agency (no extra card became an agency/agent). listAgents() is never touched, so
+    no card can appear as a phantom row. No Meridian record was created or edited.
 
-11. **REGRESSION — already-shared client link still resolves.**
+11. - [x] **REGRESSION — already-shared client link still resolves.**
     *Done when:* an existing `/a/<slug>/?k=<token>` link opens the correct audience
     view exactly as before (the agent path is tried first and is unchanged).
+    Checked: e2e - created a client link on the primary agent, then GET
+    /a/<slug>/?k=<token> => 200 and /a/<slug>/api/card?k=<token> => client audience
+    (npn visible). The agent lookup runs first and is unchanged, so any ?k= already
+    shared resolves identically.
 
 12. **REGRESSION — zero-extra-card agent sees no change.**
     *Done when:* an agent with no extra cards sees no switcher, no new buttons, and an

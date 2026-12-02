@@ -22,6 +22,7 @@ import {
   isPlatformFrozen, setPlatformFrozen,
   childAgencies, agencyScopeIds,
   listAgents, getAgent, getAgentBySlug, getAgentByEmail, createAgent, updateAgent, deleteAgent, agentSummary, agencyOf, effectivePlan,
+  getCardBySlug, getCardsForAgent, createCard, deleteCard, MAX_EXTRA_CARDS,
   listAccountRequests, addAccountRequest, setAccountRequestStatus,
 } from "./lib/model.js";
 import { cardPNG } from "./lib/og.js";
@@ -624,7 +625,7 @@ async function handleCard(agent, url, req) {
   return out;
 }
 
-async function handleQuote(agent, body, req) {
+async function handleQuote(agent, body, req, owner = agent) {
   const w = who(req);
   const kind = body.kind === "appointment" ? "appointment" : "quote";
   // Two-step quote→booking: the booking step re-posts with the same ref to add the time.
@@ -664,7 +665,9 @@ async function handleQuote(agent, body, req) {
   // Free app-like push notification to the agent's phone
   const who2 = entry.name ? " from " + entry.name : "";
   const bits2 = [entry.product, entry.coverage, entry.budget].filter(Boolean).join(" · ");
-  pushToAgent(agent, {
+  // Push goes to the OWNER agent's devices (extra cards have no push subs of their
+  // own) and links to THIS card's dashboard.
+  pushToAgent(owner, {
     title: entry.kind === "appointment" ? "New appointment" + who2 : "New quote" + who2,
     body: bits2 || "Tap to view and respond.",
     url: `${originOf(req)}/a/${agent.slug}/admin`,
@@ -736,19 +739,50 @@ function cleanTags(arr) {
     .map((t) => str(t, 28).trim()).filter((t) => t && !seen.has(t.toLowerCase()) && seen.add(t.toLowerCase()))
     .slice(0, 12);
 }
-async function handleAdmin(agent, sub, method, body, req) {
+async function handleAdmin(agent, sub, method, body, req, owner = agent, isExtra = false) {
   const w = who(req);
   const S = () => normalizeSettings(agent.settings);
+
+  // The person's full set of cards (their primary agent card + any extra cards),
+  // for the dashboard switcher. Built from the OWNER so it is the same list no matter
+  // which card's dashboard is open. activeCardSlug marks which one you're editing.
+  const cardList = () => {
+    const list = [{ slug: owner.slug, name: owner.profile.name || "My card", primary: true }];
+    for (const c of getCardsForAgent(owner.id)) list.push({ slug: c.slug, name: c.profile.name || "Card", primary: false });
+    return list;
+  };
 
   if (sub === "state" && method === "GET") {
     const agc0 = agencyOf(agent);
     const agencyColor = (agc0 && agc0.brand && agc0.brand.accent) || "#d4af37";
     const ap = normalizeAppearance(agent.appearance);
-    // Licensed teammates in the same agency, for the borrowed-license picker (E3). Excludes self.
-    const managers = listAgents(agent.agencyId)
+    // Borrowed-license picker (E3) applies to real agents only; it is never offered on extra cards.
+    const managers = isExtra ? [] : listAgents(agent.agencyId)
       .filter((a) => a.id !== agent.id && a.licensed !== false)
       .map((a) => ({ id: a.id, name: a.profile.name }));
-    return { status: 200, data: { email: agent.profile.email, fields: FIELDS, stateNames: STATE_NAMES, profile: normalizeProfile(agent.profile), settings: S(), links: agent.links, mustChange: !!agent.mustChange, cardV2: agent.cardV2 === true, appearance: ap, individual: agent.individual === true, agencyColor, resolvedColors: resolveCardColors(agencyColor, ap, agent.individual === true), photo: agent.photoVer ? `/a/${agent.slug}/photo.jpg?v=${agent.photoVer}` : null, catalog: { products: DEFAULT_PRODUCTS, promises: DEFAULT_PROMISES }, plan: effectivePlan(agent), licensed: agent.licensed !== false, managerId: agent.managerId || null, managers } };
+    const cards = cardList();
+    return { status: 200, data: { email: owner.profile.email, fields: FIELDS, stateNames: STATE_NAMES, profile: normalizeProfile(agent.profile), settings: S(), links: agent.links, mustChange: !!owner.mustChange, cardV2: agent.cardV2 === true, appearance: ap, individual: agent.individual === true, agencyColor, resolvedColors: resolveCardColors(agencyColor, ap, agent.individual === true), photo: agent.photoVer ? `/a/${agent.slug}/photo.jpg?v=${agent.photoVer}` : null, catalog: { products: DEFAULT_PRODUCTS, promises: DEFAULT_PROMISES }, plan: effectivePlan(agent), licensed: agent.licensed !== false, managerId: isExtra ? null : (agent.managerId || null), managers, isCard: isExtra, cards, activeCardSlug: agent.slug, maxCards: MAX_EXTRA_CARDS } };
+  }
+
+  // Create a new extra card for the CURRENT person (the owner). Available to every
+  // agent, capped in the model at MAX_EXTRA_CARDS. Returns the new card's slug so the
+  // dashboard can navigate straight to it.
+  if (sub === "cards" && method === "POST") {
+    try {
+      const card = createCard(owner.id, { name: str(body.name, 80) });
+      appendLog(owner.security, { t: Date.now(), ...w, event: `Created a new card: ${card.profile.name}` }, 300); save();
+      return { status: 200, data: { ok: true, slug: card.slug, cards: cardList() } };
+    } catch (e) { return { status: 400, data: { error: e.message } }; }
+  }
+  // Delete an extra card the person owns (its own slug). The primary card can't be deleted here.
+  const cdm = sub.match(/^cards\/([a-z0-9-]+)$/i);
+  if (cdm && method === "DELETE") {
+    const target = getCardsForAgent(owner.id).find((c) => c.slug === cdm[1]);
+    if (!target) return { status: 404, data: { error: "Card not found." } };
+    try { fs.unlinkSync(path.join(PHOTOS, target.id + ".jpg")); } catch {}
+    deleteCard(target.id);
+    appendLog(owner.security, { t: Date.now(), ...w, event: `Deleted a card: ${target.profile.name}` }, 300); save();
+    return { status: 200, data: { ok: true, cards: cardList() } };
   }
 
   if (sub === "profile" && method === "POST") {
@@ -786,6 +820,7 @@ async function handleAdmin(agent, sub, method, body, req) {
   // Set or clear the borrowed-license manager (E3). Only meaningful while this agent is unlicensed.
   // Validates server-side: the manager must be a licensed teammate in the SAME agency.
   if (sub === "manager" && method === "POST") {
+    if (isExtra) return { status: 400, data: { error: "Borrowed license isn't available on extra cards." } };
     const mid = str(body.managerId, 32);
     if (mid) {
       const m = getAgent(mid);
@@ -902,25 +937,27 @@ async function handleAdmin(agent, sub, method, body, req) {
     }
   }
 
+  // Login-tied actions always operate on the OWNER agent (the account), never on an
+  // extra card (which has no login of its own). For a primary card owner === agent.
   if (sub === "passcode" && method === "POST") {
-    if (!checkPass(String(body.current || ""), agent.passHash)) return { status: 401, data: { error: "Current passcode is incorrect." } };
+    if (!checkPass(String(body.current || ""), owner.passHash)) return { status: 401, data: { error: "Current passcode is incorrect." } };
     const next = String(body.next || "");
     if (next.length < 6) return { status: 400, data: { error: "New passcode must be at least 6 characters." } };
-    agent.passHash = hashPass(next); agent.mustChange = false; agent.sessionsValidAfter = Date.now(); agent.issuedPass = null; agent.curPass = encField(next);
-    appendLog(agent.security, { t: Date.now(), ...w, event: "Passcode changed" }, 300); save();
+    owner.passHash = hashPass(next); owner.mustChange = false; owner.sessionsValidAfter = Date.now(); owner.issuedPass = null; owner.curPass = encField(next);
+    appendLog(owner.security, { t: Date.now(), ...w, event: "Passcode changed" }, 300); save();
     return { status: 200, data: { ok: true } };
   }
   // First-login: set the initial password. Allowed only while mustChange is true (session already authenticated).
   if (sub === "firstpass" && method === "POST") {
-    if (!agent.mustChange) return { status: 409, data: { error: "Password already set." } };
+    if (!owner.mustChange) return { status: 409, data: { error: "Password already set." } };
     const next = String(body.next || "");
     if (next.length < 6) return { status: 400, data: { error: "Password must be at least 6 characters." } };
-    agent.passHash = hashPass(next); agent.mustChange = false; agent.issuedPass = null; agent.curPass = encField(next);
-    appendLog(agent.security, { t: Date.now(), ...w, event: "Set password (onboarding)" }, 300); save();
+    owner.passHash = hashPass(next); owner.mustChange = false; owner.issuedPass = null; owner.curPass = encField(next);
+    appendLog(owner.security, { t: Date.now(), ...w, event: "Set password (onboarding)" }, 300); save();
     return { status: 200, data: { ok: true } };
   }
-  if (sub === "onboarded" && method === "POST") { agent.mustChange = false; save(); return { status: 200, data: { ok: true } }; }
-  if (sub === "push-subscribe" && method === "POST") { addSubscription(agent, body.subscription); return { status: 200, data: { ok: true } }; }
+  if (sub === "onboarded" && method === "POST") { owner.mustChange = false; save(); return { status: 200, data: { ok: true } }; }
+  if (sub === "push-subscribe" && method === "POST") { addSubscription(owner, body.subscription); return { status: 200, data: { ok: true } }; }
   if (sub === "photo" && method === "POST") {
     try {
       const m = String(body.image || "").match(/^data:image\/[a-z+]+;base64,([A-Za-z0-9+/=]+)$/);
@@ -940,7 +977,7 @@ async function handleAdmin(agent, sub, method, body, req) {
     agent.photoVer = 0; agent.cardVer = Date.now(); save();
     return { status: 200, data: { ok: true } };
   }
-  if (sub === "signout-all" && method === "POST") { agent.sessionsValidAfter = Date.now(); save(); return { status: 200, data: { ok: true } }; }
+  if (sub === "signout-all" && method === "POST") { owner.sessionsValidAfter = Date.now(); save(); return { status: 200, data: { ok: true } }; }
 
   if (sub === "send-card" && method === "POST") {
     const to = String(body.to || "").trim().toLowerCase();
@@ -976,9 +1013,21 @@ function agentPatch(body) {
   if (body.unlock) patch.unlock = true;
   return patch;
 }
+// Delete an agent and, per Q4, the photo files of any extra cards that get
+// cascade-deleted with them. deleteAgent removes the card records and returns their ids.
+function removeAgentWithCardPhotos(agentId) {
+  const cardIds = deleteAgent(agentId) || [];
+  for (const cid of cardIds) { try { fs.unlinkSync(path.join(PHOTOS, cid + ".jpg")); } catch {} }
+}
 function agencyLeads(agencyId) {
   const leads = [];
-  for (const id of agencyScopeIds(agencyId)) for (const a of listAgents(id)) for (const q of a.quotes) leads.push({ ...q, agent: a.profile.name, agentSlug: a.slug, agentId: a.id });
+  for (const id of agencyScopeIds(agencyId)) for (const a of listAgents(id)) {
+    for (const q of a.quotes) leads.push({ ...q, agent: a.profile.name, agentSlug: a.slug, agentId: a.id });
+    // Q3: fold in leads captured on this agent's EXTRA cards, attributed to the owning
+    // agent (agentSlug stays the agent's). The card name is tagged for context. Extra
+    // cards are never listed as their own row anywhere.
+    for (const c of getCardsForAgent(a.id)) for (const q of c.quotes) leads.push({ ...q, agent: a.profile.name, agentSlug: a.slug, agentId: a.id, cardSlug: c.slug, cardName: c.profile.name });
+  }
   leads.sort((x, y) => y.t - x.t);
   return leads.slice(0, 500);
 }
@@ -1035,7 +1084,24 @@ async function handleOwner(sub, method, body, req) {
 
   if (sub === "data" && method === "GET") {
     const children = childAgencies(ag.id);
-    const agents = scope.flatMap((id) => listAgents(id)).map((a) => { const s = agentSummary(a); if (a.agencyId !== ag.id) { const c = getAgency(a.agencyId); s.subAgency = c ? c.name : ""; } return s; });
+    const agents = scope.flatMap((id) => listAgents(id)).map((a) => {
+      const s = agentSummary(a);
+      // Q3: roll this agent's extra-card leads AND views into their OWNER-view numbers,
+      // attributed to the agent. Extra cards never appear as their own row here (they are
+      // not in listAgents), so the roster count is unchanged — only this agent's totals grow.
+      const extra = getCardsForAgent(a.id);
+      if (extra.length) {
+        s.extraCards = extra.length;
+        for (const c of extra) {
+          const cs = agentSummary(c); // a card has the same shape, so the same tallies apply
+          s.newQuotes += cs.newQuotes; s.newRequests += cs.newRequests;
+          s.views += cs.views; s.sold += cs.sold; s.soldAP += cs.soldAP; s.quotedAP += cs.quotedAP;
+          s.unique += cs.unique; s.totalViews += cs.totalViews; s.totalQuotes += cs.totalQuotes; s.clients += cs.clients;
+        }
+      }
+      if (a.agencyId !== ag.id) { const c = getAgency(a.agencyId); s.subAgency = c ? c.name : ""; }
+      return s;
+    });
     const totals = agents.reduce((t, a) => ({ agents: t.agents + 1, newQuotes: t.newQuotes + a.newQuotes, newRequests: t.newRequests + a.newRequests, views: t.views + a.views, sold: t.sold + a.sold, soldAP: t.soldAP + (a.soldAP || 0), unique: t.unique + (a.unique || 0) }), { agents: 0, newQuotes: 0, newRequests: 0, views: 0, sold: 0, soldAP: 0, unique: 0 });
     return { status: 200, data: { owner: { email: ag.ownerEmail, agency: ag.name, brand: ag.brand, mustChange: !!ag.ownerMustChange }, agents, totals, subAgencies: children.map((c) => ({ id: c.id, name: c.name })), stateNames: STATE_NAMES, platformBrand: platformBrand(), license } };
   }
@@ -1048,7 +1114,7 @@ async function handleOwner(sub, method, body, req) {
     const a = getAgent(am[1]);
     if (!inScope(a)) return { status: 404, data: { error: "Agent not found." } };
     if (method === "PATCH") { try { const u = updateAgent(a.id, agentPatch(body)); return { status: 200, data: { ok: true, agent: agentSummary(u) } }; } catch (e) { return { status: 400, data: { error: e.message } }; } }
-    if (method === "DELETE") { deleteAgent(a.id); return { status: 200, data: { ok: true } }; }
+    if (method === "DELETE") { removeAgentWithCardPhotos(a.id); return { status: 200, data: { ok: true } }; }
   }
   const dm = sub.match(/^agent\/([a-z0-9]+)\/detail$/i);
   if (dm && method === "GET") {
@@ -1150,7 +1216,7 @@ async function handleDev(sub, method, body, req) {
   if (am2) {
     if (!getAgent(am2[1])) return { status: 404, data: { error: "Agent not found." } };
     if (method === "PATCH") { try { const u = updateAgent(am2[1], agentPatch(body)); return { status: 200, data: { ok: true, agent: agentSummary(u) } }; } catch (e) { return { status: 400, data: { error: e.message } }; } }
-    if (method === "DELETE") { deleteAgent(am2[1]); return { status: 200, data: { ok: true } }; }
+    if (method === "DELETE") { removeAgentWithCardPhotos(am2[1]); return { status: 200, data: { ok: true } }; }
   }
   // developer-only: resend the welcome email with the agent's current login
   const rw = sub.match(/^agents\/([a-z0-9]+)\/resend-welcome$/i);
@@ -1627,58 +1693,72 @@ const server = http.createServer(async (req, res) => {
     if (am) {
       const slug = am[1];
       const rest = am[2] || "";
-      const agent = getAgentBySlug(slug);
-      if (!agent) { res.writeHead(404, { "content-type": "text/html" }).end("<h1>Card not found</h1>"); return; }
-      // Agent off-boarded, or their whole agency suspended: never leak the card or its leads.
-      // Show a neutral "no longer active" notice (no redirect to any corporate page).
-      const ag = agencyOf(agent);
-      const live = agent.active && !agent.denied && !isPlatformFrozen() && (!ag || ag.active);
+      // Resolve the slug. Agents are tried FIRST and unchanged: when an agent owns the
+      // slug, `card`, `owner` and `agent` are all that same agent and every path below
+      // behaves byte-for-byte as before. Only when no agent matches do we fall back to
+      // an extra card, where `card` is the card and `owner` is the agent who owns it.
+      let card = getAgentBySlug(slug);
+      let owner = card, isExtra = false;
+      if (!card) {
+        const xc = getCardBySlug(slug);
+        if (xc) { card = xc; owner = getAgent(xc.agentId); isExtra = true; }
+      }
+      // An extra card with a missing/deleted owner is unreachable (never happens via
+      // normal flow because deleting an agent cascades its cards).
+      if (!card || (isExtra && !owner)) { res.writeHead(404, { "content-type": "text/html" }).end("<h1>Card not found</h1>"); return; }
+      // Liveness is governed by the OWNER agent (+ their agency): suspending or revoking
+      // the owner darkens their extra cards too. An extra card can also be turned off on
+      // its own via card.active.
+      const ag = agencyOf(owner);
+      const live = owner.active && !owner.denied && !isPlatformFrozen() && (!ag || ag.active) && (isExtra ? card.active !== false : true);
       if (!live && !rest.startsWith("/api/auth") && !rest.startsWith("/admin") && rest !== "/api/request-reinstate") {
         res.writeHead(404, { "content-type": "text/html" }).end("<h1 style='font-family:sans-serif;text-align:center;margin-top:3rem'>This card is no longer active.</h1>"); return;
       }
 
-      if (rest === "" || rest === "/") return res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" }).end(renderCardPage(agent, req));
-      if (rest === "/card.png") return serveCardImage(agent, res, req);
+      if (rest === "" || rest === "/") return res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" }).end(renderCardPage(card, req));
+      if (rest === "/card.png") return serveCardImage(card, res, req);
       if (rest === "/photo.jpg") {
-        if (!agent.photoVer) { res.writeHead(404).end(); return; }
-        try { const buf = fs.readFileSync(path.join(PHOTOS, agent.id + ".jpg")); return res.writeHead(200, { "content-type": "image/jpeg", "cache-control": "public, max-age=31536000" }).end(buf); }
+        if (!card.photoVer) { res.writeHead(404).end(); return; }
+        try { const buf = fs.readFileSync(path.join(PHOTOS, card.id + ".jpg")); return res.writeHead(200, { "content-type": "image/jpeg", "cache-control": "public, max-age=31536000" }).end(buf); }
         catch { res.writeHead(404).end(); return; }
       }
-      if (rest === "/admin" || rest === "/admin/") return res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" }).end(renderAdminPage(agent));
+      if (rest === "/admin" || rest === "/admin/") return res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" }).end(renderAdminPage(card));
 
       // agent APIs
-      if (rest === "/api/card") return sendJSON(res, 200, await handleCard(agent, url, req));
-      if (rest === "/api/quote" && method === "POST") { if (!sameOrigin(req)) return sendJSON(res, 403, { error: "Not allowed" }); return sendJSON(res, 200, await handleQuote(agent, await readBody(req), req)); }
-      if (rest === "/api/request-access" && method === "POST") { if (!sameOrigin(req)) return sendJSON(res, 403, { error: "Not allowed" }); return sendJSON(res, 200, await handleRequestAccess(agent, await readBody(req), req)); }
+      if (rest === "/api/card") return sendJSON(res, 200, await handleCard(card, url, req));
+      if (rest === "/api/quote" && method === "POST") { if (!sameOrigin(req)) return sendJSON(res, 403, { error: "Not allowed" }); return sendJSON(res, 200, await handleQuote(card, await readBody(req), req, owner)); }
+      if (rest === "/api/request-access" && method === "POST") { if (!sameOrigin(req)) return sendJSON(res, 403, { error: "Not allowed" }); return sendJSON(res, 200, await handleRequestAccess(card, await readBody(req), req)); }
       if (rest === "/api/click" && method === "POST") {
         if (!sameOrigin(req)) return sendJSON(res, 403, { error: "Not allowed" });
         const b = await readBody(req); const t = String(b.type || "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 24);
-        if (t) { agent.clicks = agent.clicks || {}; agent.clicks[t] = (agent.clicks[t] || 0) + 1; agent.clickTotal = (agent.clickTotal || 0) + 1; save(); }
+        if (t) { card.clicks = card.clicks || {}; card.clicks[t] = (card.clicks[t] || 0) + 1; card.clickTotal = (card.clickTotal || 0) + 1; save(); }
         return sendJSON(res, 200, { ok: true });
       }
       if (rest === "/api/request-reinstate" && method === "POST") {
         if (!sameOrigin(req)) return sendJSON(res, 403, { error: "Not allowed" });
-        if (!agent.denied) return sendJSON(res, 200, { ok: true }); // nothing to do
-        requestReinstate(agent.id);
-        try { const dev = getDeveloper(); if (dev && dev.email) sendEmail(dev.email, `Reinstatement request — ${agent.profile.name}`, `${agent.profile.name} (${agent.profile.email}) is asking to have their revoked ${platformBrand()} access restored. Review it in your developer console.`).catch(() => {}); } catch {}
+        if (!owner.denied) return sendJSON(res, 200, { ok: true }); // nothing to do
+        requestReinstate(owner.id);
+        try { const dev = getDeveloper(); if (dev && dev.email) sendEmail(dev.email, `Reinstatement request — ${owner.profile.name}`, `${owner.profile.name} (${owner.profile.email}) is asking to have their revoked ${platformBrand()} access restored. Review it in your developer console.`).catch(() => {}); } catch {}
         return sendJSON(res, 200, { ok: true });
       }
 
       if (rest.startsWith("/api/auth/")) {
+        // Auth always runs against the OWNER agent: extra cards have no login of their
+        // own, and signing in on an extra card's dashboard authenticates the owner.
         const action = rest.split("/").pop();
         const body = method === "GET" ? {} : await readBody(req);
-        const r = await handleAgentAuth(agent, action, method, body, req);
+        const r = await handleAgentAuth(owner, action, method, body, req);
         return sendJSON(res, r.status, r.data, r.cookie ? { "set-cookie": r.cookie } : {});
       }
       if (rest.startsWith("/api/admin/")) {
         const authed = agentSession(req);
-        if (!authed || authed.id !== agent.id) return sendJSON(res, 401, { error: "Please sign in." });
-        // Track when the agent themselves opens their dashboard (throttled to coalesce polling).
-        if (!agent.lastOpenedAt || Date.now() - agent.lastOpenedAt > 60000) { agent.lastOpenedAt = Date.now(); save(); }
+        if (!authed || authed.id !== owner.id) return sendJSON(res, 401, { error: "Please sign in." });
+        // Track when the person opens a dashboard (throttled to coalesce polling).
+        if (!owner.lastOpenedAt || Date.now() - owner.lastOpenedAt > 60000) { owner.lastOpenedAt = Date.now(); save(); }
         if (method !== "GET" && !sameOrigin(req)) return sendJSON(res, 403, { error: "Not allowed" });
         const sub = rest.slice("/api/admin/".length);
         const body = method === "GET" ? {} : await readBody(req);
-        const r = await handleAdmin(agent, sub, method, body, req);
+        const r = await handleAdmin(card, sub, method, body, req, owner, isExtra);
         return sendJSON(res, r.status, r.data, r.cookie ? { "set-cookie": r.cookie } : {});
       }
       res.writeHead(404).end("Not found"); return;
