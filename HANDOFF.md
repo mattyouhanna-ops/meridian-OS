@@ -68,3 +68,5 @@ Built via builder agent, independently verified by checker agent (PASS), deploye
 - Fixed a pre-existing bug: signup-alert treated plan (a string) as an object -> would email "Plan: unknown" and skip seats. Now correct.
 - NOT DONE (small, flagged): E3 "owner can also set the borrowed manager" was added to the AGENT dashboard only, not the owner console. Model validation is ready for an owner-side control. See PROGRESS-agent-dashboard.md.
 - Could not run full HTTP e2e in the build container (no node_modules, lib/og.js needs sharp); verified via pure-logic tests + live browser checks instead.
+
+- E3 OWNER-SIDE DONE (commit 157fd30, deployed): owner dashboard shows a "Borrowed license" dropdown on each UNLICENSED agent row (licensed teammates in same agency); PATCH /api/owner/agents/:id carries managerId via agentPatch (validated in updateAgent: same agency, licensed, not self). agentSummary returns managerId. Additive, defaults to None, only shows for unlicensed. Syntax-checked (server/model/owner.html script clean); live owner-render not clicked (needs agency-owner login; Meridian is dev-managed).
