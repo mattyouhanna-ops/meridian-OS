@@ -55,6 +55,15 @@
   .navlinks a.lk{color:var(--muted);font-size:14px;padding:8px 10px}
   .navlinks a.login{color:var(--brand);font-weight:900;font-size:15px;border:2px solid var(--brand);border-radius:10px;padding:8px 18px;background:color-mix(in srgb, var(--brand) 20%, transparent);box-shadow:0 0 14px -5px var(--glow)}
   .navlinks a.login:hover{background:color-mix(in srgb, var(--brand) 32%, transparent);box-shadow:0 0 18px -3px var(--glow)}
+  @media(max-width:620px){
+    nav .wrap{padding:0 14px}
+    .navlinks{gap:7px}
+    .logo{font-size:17px}
+    .navlinks a.login{font-size:13.5px;padding:7px 12px;border-width:1.5px}
+    .navlinks #themeLabel{display:none}
+    .navlinks .themebtn{padding:0 10px}
+    .navlinks .btn{font-size:14px;padding:10px 14px}
+  }
   .hero{padding:78px 0 60px}
   .hero-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:center}
   .eyebrow{display:inline-block;font-size:12.5px;letter-spacing:1.5px;text-transform:uppercase;
