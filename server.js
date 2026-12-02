@@ -743,7 +743,7 @@ async function handleAdmin(agent, sub, method, body, req) {
   if (sub === "appearance" && method === "POST") {
     const incoming = body.appearance || {};
     // Agency agents cannot set a full-color override; keep whatever is stored (normally "").
-    if (agent.individual !== true) delete incoming.color;
+    if (agent.individual !== true) { delete incoming.color; delete incoming.color2; }
     agent.appearance = normalizeAppearance({ ...normalizeAppearance(agent.appearance), ...incoming });
     agent.cardVer = Date.now();
     appendLog(agent.security, { t: Date.now(), ...w, event: "Updated card appearance" }, 300); save();

@@ -564,13 +564,26 @@
                   <div class="lbl">Color</div>
                   <div class="sub" id="apColorSub"></div>
                   <div id="apIndiv" hidden>
-                    <div class="ap-sw" id="apSwatches">
-                      <span class="ap-dot" data-c="#d4af37" style="background:#d4af37"></span>
-                      <span class="ap-dot" data-c="#0a84ff" style="background:#0a84ff"></span>
-                      <span class="ap-dot" data-c="#30b36b" style="background:#30b36b"></span>
-                      <span class="ap-dot" data-c="#b4472e" style="background:#b4472e"></span>
-                      <span class="ap-dot" data-c="#7c5cff" style="background:#7c5cff"></span>
-                      <label class="ap-dot custom">+<input type="color" id="apCustom"></label>
+                    <style>
+                      .palwrap{display:flex;flex-wrap:wrap;gap:8px}
+                      .palchip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font:600 12.5px Inter,sans-serif;padding:7px 11px;border-radius:999px;cursor:pointer}
+                      .palchip:hover{border-color:var(--gold-dim)}
+                      .palchip.on{border-color:var(--gold);color:var(--gold2);background:#1a170c}
+                      .pcdot{width:14px;height:14px;border-radius:50%;flex:none;box-shadow:0 0 0 1px rgba(255,255,255,.12)}
+                      .palchip.custom input{position:absolute;width:1px;height:1px;opacity:0}
+                    </style>
+                    <div class="palwrap" id="apSwatches">
+                      <button type="button" class="palchip" data-c="#2563eb" data-c2="#60a5fa"><span class="pcdot" style="background:#2563eb"></span>Royal Blue</button>
+                      <button type="button" class="palchip" data-c="#10b981" data-c2="#6ee7b7"><span class="pcdot" style="background:#10b981"></span>Emerald</button>
+                      <button type="button" class="palchip" data-c="#f59e0b" data-c2="#fcd34d"><span class="pcdot" style="background:#f59e0b"></span>Amber</button>
+                      <button type="button" class="palchip" data-c="#65a30d" data-c2="#bef264"><span class="pcdot" style="background:#65a30d"></span>Lime</button>
+                      <button type="button" class="palchip" data-c="#c08497" data-c2="#e8b4c0"><span class="pcdot" style="background:#c08497"></span>Rose Gold</button>
+                      <button type="button" class="palchip" data-c="#4f46e5" data-c2="#a5b4fc"><span class="pcdot" style="background:#4f46e5"></span>Indigo</button>
+                      <button type="button" class="palchip" data-c="#475569" data-c2="#94a3b8"><span class="pcdot" style="background:#475569"></span>Slate</button>
+                      <button type="button" class="palchip" data-c="#334155" data-c2="#22d3ee"><span class="pcdot" style="background:#22d3ee"></span>Graphite</button>
+                      <button type="button" class="palchip" data-c="#b45309" data-c2="#f59e0b"><span class="pcdot" style="background:#b45309"></span>Bronze</button>
+                      <button type="button" class="palchip" data-c="#ea580c" data-c2="#fb923c"><span class="pcdot" style="background:#ea580c"></span>Orange</button>
+                      <label class="palchip custom"><span class="pcdot" style="background:conic-gradient(#f43f5e,#f59e0b,#65a30d,#06b6d4,#4f46e5,#db2777,#f43f5e)"></span>Custom<input type="color" id="apCustom"></label>
                     </div>
                   </div>
                   <div id="apAgency" hidden>
@@ -1018,17 +1031,18 @@ function apColors(){
   let base=S.agencyColor||'#d4af37';
   if(S.individual&&AP.color&&/^#[0-9a-fA-F]{6}$/.test(AP.color)) base=AP.color;
   if(AP.shade) base=_lift(base,AP.shade*0.05);
-  return{main:base,light:_lift(base,.16)};
+  const light=(S.individual&&AP.color2&&/^#[0-9a-fA-F]{6}$/.test(AP.color2))?AP.color2:_lift(base,.16);
+  return{main:base,light:light};
 }
 function renderAppearance(){
   if(!S.appearance) return;
   AP=JSON.parse(JSON.stringify(S.appearance));
   // color control: individual vs agency
   $('apIndiv').hidden=!S.individual; $('apAgency').hidden=!!S.individual;
-  $('apColorSub').textContent=S.individual?'Pick the single accent color for your whole card.':'Your card follows your agency color. You can make it a lighter or darker shade.';
+  $('apColorSub').textContent=S.individual?'Pick a color palette for your card, or set a custom color.':'Your card follows your agency color. You can make it a lighter or darker shade.';
   if(S.individual){
     const cur=(AP.color||S.agencyColor||'#d4af37').toLowerCase();
-    [...document.querySelectorAll('#apSwatches .ap-dot[data-c]')].forEach(d=>d.classList.toggle('on',d.dataset.c.toLowerCase()===cur));
+    [...document.querySelectorAll('#apSwatches .palchip[data-c]')].forEach(d=>d.classList.toggle('on',d.dataset.c.toLowerCase()===cur));
     if($('apCustom')) $('apCustom').value=/^#[0-9a-fA-F]{6}$/.test(cur)?cur:'#d4af37';
   } else { $('apShade').value=AP.shade||0; }
   apSetSeg('apStyle',AP.style); apSetSeg('apShape',AP.shape); apSetSeg('apFont',AP.font||''); apSetSeg('apLayout',AP.layout);
@@ -1060,8 +1074,8 @@ function apRenderPreview(){
 }
 (function wireAppearance(){
   const swatches=$('apSwatches');
-  if(swatches) swatches.addEventListener('click',e=>{const d=e.target.closest('.ap-dot[data-c]');if(!d)return;AP.color=d.dataset.c;renderAppearance.__keep=1;[...swatches.querySelectorAll('.ap-dot')].forEach(x=>x.classList.remove('on'));d.classList.add('on');apRenderPreview();});
-  const cust=$('apCustom'); if(cust) cust.addEventListener('input',e=>{AP.color=e.target.value;[...document.querySelectorAll('#apSwatches .ap-dot[data-c]')].forEach(x=>x.classList.remove('on'));apRenderPreview();});
+  if(swatches) swatches.addEventListener('click',e=>{const d=e.target.closest('.palchip[data-c]');if(!d)return;AP.color=d.dataset.c;AP.color2=d.dataset.c2||'';renderAppearance.__keep=1;[...swatches.querySelectorAll('.palchip')].forEach(x=>x.classList.remove('on'));d.classList.add('on');apRenderPreview();});
+  const cust=$('apCustom'); if(cust) cust.addEventListener('input',e=>{AP.color=e.target.value;AP.color2='';[...document.querySelectorAll('#apSwatches .palchip[data-c]')].forEach(x=>x.classList.remove('on'));apRenderPreview();});
   const sh=$('apShade'); if(sh) sh.addEventListener('input',e=>{AP.shade=+e.target.value;apRenderPreview();});
   [['apStyle','style'],['apShape','shape'],['apFont','font'],['apLayout','layout']].forEach(([id,key])=>{
     const el=$(id); if(el) el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;AP[key]=b.dataset.v;apSetSeg(id,b.dataset.v);apRenderPreview();});
