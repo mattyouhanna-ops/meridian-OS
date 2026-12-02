@@ -1462,8 +1462,8 @@ const server = http.createServer(async (req, res) => {
         // so it never slows down or breaks the signup itself.
         try {
           const alertTo = process.env.PLATFORM_ALERT_EMAIL || process.env.DEV_EMAIL || "mathewadvisement@gmail.com";
-          const planLabel = (plan && (plan.name || plan.id)) || "unknown";
-          const seats = (plan && plan.id === "agency") ? `\nAgents chosen: ${Math.max(1, Math.min(50, parseInt(body.agents, 10) || 1))}` : "";
+          const planLabel = plan ? (String(plan).charAt(0).toUpperCase() + String(plan).slice(1)) : "unknown";
+          const seats = (plan === "agency") ? `\nAgents chosen: ${Math.max(1, Math.min(50, parseInt(body.agents, 10) || 1))}` : "";
           sendEmail(
             alertTo,
             `New signup: ${name} (${planLabel})`,
