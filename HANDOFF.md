@@ -55,3 +55,16 @@ Short running notes so any session can pick up. Read this first.
 - Q2 stats/leads: treat comped Meridian (and any comped/no-plan agency) as TOP TIER so they keep Stats + Leads.
 - Q3 palettes: give a WIDE variety, NOT locked to Black Lightning. Published palette board artifact "Card palette board" (20 palettes on sample cards) for Matt to pick from. Wire chosen set into the solo-agent picker (Group C), replacing the 5 raw swatches at admin.html.
 - Group A started + deployed (commit 0bb000c): Card tab profile panel is now collapsible (Profile & photo / Licensed states / Social & links) with share bar pinned on top. Layout only, all IDs + save wiring preserved. Still to do in A: states-map swap (A2), pull How-I-can-help/My-promise/quote/QR into the collapsible page.
+
+## Agent dashboard — FINISHED + DEPLOYED + LIVE-VERIFIED (2026-12-01, commit f6899ab)
+Built via builder agent, independently verified by checker agent (PASS), deployed, then live-checked on Matt's own Meridian card + dashboard.
+- Collapsible Card editor (Profile & photo / Licensed states / Social & links) + pinned share bar. LIVE confirmed on mathew-youhanna dashboard.
+- Clickable US states map in editor (stateGrid -> MeridianStateMap, seeded from profile.states, saved via same contract). Was already wired.
+- 10-palette solo-agent picker + Custom; appearance.color2 (individuals only) for palette pop; agency agents (Meridian) unaffected.
+- NPN show/hide toggle (#npnTog) mapped onto existing fields.npn. No parallel system.
+- Plan-gated Stats + Leads: effectivePlan(agent) in model.js (no-plan/comped/orphan -> "agency" top tier). state GET returns plan. gatePlan() hides leads/stats tabs on starter only. Meridian keeps both (LIVE confirmed: both tabs show on Matt's dashboard).
+- Borrowed license SET ONCE: agent.managerId (nullable, validated: licensed teammate, same agency, not self). handleCard shows manager's verified license for unlicensed agent w/ valid manager, keeps agent's own name; try/catch guarded, never throws; no-manager = byte-for-byte old behavior. /api/admin/manager route (session + sameOrigin). Dashboard picker (#mgrBorrow) shown only while unlicensed.
+- LIVE VERIFIED: Matt's Meridian client card (/a/mathew-youhanna) still gold/black, licensed 11 states, renders clean after deploy = server booted + handleCard path safe + Meridian isolation holds.
+- Fixed a pre-existing bug: signup-alert treated plan (a string) as an object -> would email "Plan: unknown" and skip seats. Now correct.
+- NOT DONE (small, flagged): E3 "owner can also set the borrowed manager" was added to the AGENT dashboard only, not the owner console. Model validation is ready for an owner-side control. See PROGRESS-agent-dashboard.md.
+- Could not run full HTTP e2e in the build container (no node_modules, lib/og.js needs sharp); verified via pure-logic tests + live browser checks instead.
