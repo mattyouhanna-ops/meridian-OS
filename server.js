@@ -503,6 +503,23 @@ async function handleStripeWebhook(req, res) {
 }
 
 const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".ico": "image/x-icon", ".webmanifest": "application/manifest+json", ".json": "application/json" };
+function serveMedia(req, res, file) {
+  let st; try { st = fs.statSync(file); } catch { return res.writeHead(404).end("Not found"); }
+  const type = file.endsWith(".mp4") ? "video/mp4" : "image/jpeg";
+  const head = { "content-type": type, "accept-ranges": "bytes", "cache-control": "public, max-age=86400" };
+  const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || "");
+  if (m && (m[1] || m[2])) {
+    let start = m[1] ? parseInt(m[1], 10) : st.size - parseInt(m[2], 10);
+    let end = m[1] && m[2] ? parseInt(m[2], 10) : st.size - 1;
+    if (start < 0) start = 0;
+    if (end >= st.size) end = st.size - 1;
+    if (start > end) return res.writeHead(416, { "content-range": "bytes */" + st.size }).end();
+    res.writeHead(206, { ...head, "content-range": "bytes " + start + "-" + end + "/" + st.size, "content-length": end - start + 1 });
+    return fs.createReadStream(file, { start, end }).pipe(res);
+  }
+  res.writeHead(200, { ...head, "content-length": st.size });
+  fs.createReadStream(file).pipe(res);
+}
 function serveStatic(res, file, cache = "public, max-age=3600") {
   try {
     const buf = fs.readFileSync(file);
@@ -1583,6 +1600,10 @@ const server = http.createServer(async (req, res) => {
     if (p === "/brain") return serveStatic(res, path.join(PUB, "brain.html"), "no-cache");
     if (p === "/scan") return serveStatic(res, path.join(PUB, "scan.html"), "no-cache");
     if (p === "/hub") return serveStatic(res, path.join(PUB, "hub.html"), "no-cache");
+    // Home-page hero background (video + still). Served with byte ranges,
+    // which Safari on iPhone needs before it will play a video at all.
+    const mm = p.match(/^\/media\/(hero-bg\.(?:mp4|jpg))$/);
+    if (mm) return serveMedia(req, res, path.join(PUB, "media", mm[1]));
     if (p === "/" || p === "/home" || p === "/pricing" || p === "/landing") return serveStatic(res, path.join(PUB, "landing.html"), "no-cache");
     if (p === "/signup") return serveStatic(res, path.join(PUB, "signup.html"), "no-cache");
     if (p === "/terms" || p === "/terms-of-service") return serveStatic(res, path.join(PUB, "terms.html"), "no-cache");
