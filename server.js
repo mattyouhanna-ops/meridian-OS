@@ -1427,6 +1427,22 @@ async function handleHub(sub, method, body, req) {
 // ====================================================================
 const esc = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
+// Home-screen / browser icons per brand. Meridian Life Group keeps its M-with-cross
+// crest; every other card and dashboard uses the Ingenium One charged-O logo.
+function brandIconHead(agent) {
+  const ag = getAgency(agent.agencyId);
+  const isMeridian = ag && ag.slug === "meridian";
+  if (isMeridian) {
+    return `<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">`;
+  }
+  return `<link rel="icon" type="image/svg+xml" href="/io-favicon.svg">
+<link rel="apple-touch-icon" href="/io-icon-192.png">
+<link rel="manifest" href="/io.webmanifest">`;
+}
+
 function renderCardPage(agent, req) {
   let html = fs.readFileSync(path.join(PUB, "index.html"), "utf8");
   const P = normalizeProfile(agent.profile);
@@ -1444,6 +1460,7 @@ function renderCardPage(agent, req) {
     "%%OGIMG%%": esc(img),
     "%%OGURL%%": esc(base),
     "%%APPTITLE%%": esc(P.brand || "Meridian"),
+    "%%ICONHEAD%%": brandIconHead(agent),
   };
   for (const [k, v] of Object.entries(tags)) html = html.replaceAll(k, v);
   // Co-branding: subtle "Powered by Meridian OS" on every agency card.
@@ -1454,7 +1471,13 @@ function renderCardPage(agent, req) {
 }
 function renderAdminPage(agent) {
   let html = fs.readFileSync(path.join(PUB, "admin.html"), "utf8");
-  return html.replaceAll("%%AB%%", `/a/${agent.slug}`).replaceAll("%%AGENTNAME%%", esc(agent.profile.name || "Agent"));
+  const ag = getAgency(agent.agencyId);
+  const appTitle = (ag && ag.slug === "meridian") ? "Meridian" : (agent.profile.brand || "Ingenium One");
+  return html
+    .replaceAll("%%AB%%", `/a/${agent.slug}`)
+    .replaceAll("%%AGENTNAME%%", esc(agent.profile.name || "Agent"))
+    .replaceAll("%%ICONHEAD%%", brandIconHead(agent))
+    .replaceAll("%%APPTITLE%%", esc(appTitle));
 }
 
 // Which fields the preview image should show, based on the link (?k=) it belongs to.
