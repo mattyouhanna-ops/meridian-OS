@@ -9,6 +9,11 @@
 <meta property="og:title" content="Ingenium One — Verified digital business cards for professionals">
 <meta property="og:description" content="Clients tap one link, see your license, and know you're real. You get the leads. Your whole team on one platform, under your brand.">
 <link rel="icon" type="image/svg+xml" href="/io-favicon.svg">
+<link rel="manifest" href="/io.webmanifest">
+<link rel="apple-touch-icon" href="/io-icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ingenium One">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
   /* Dark (default) — Black Lightning electric blue */
@@ -310,5 +315,6 @@
   var home=document.getElementById('dHome'); if(home) home.addEventListener('click',function(e){ e.preventDefault(); window.scrollTo({top:0,behavior:'smooth'}); });
 })();
 </script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){});});}</script>
 </body>
 </html>
