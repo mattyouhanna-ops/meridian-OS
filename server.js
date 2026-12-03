@@ -1501,7 +1501,7 @@ const server = http.createServer(async (req, res) => {
 
     // static assets at root
     if (p === "/favicon.ico") return serveStatic(res, path.join(PUB, "favicon.ico"));
-    if (["/logo.svg", "/logo.png", "/logo-dark.png", "/apple-touch-icon.png", "/favicon-32.png", "/icon-192.png", "/icon-512.png", "/brain-logo.svg", "/brain-favicon-32.png", "/brain-apple-touch-icon.png", "/brain-icon-192.png", "/brain-icon-512.png", "/io-icon-192.png", "/io-icon-512.png", "/io-favicon.svg"].includes(p)) return serveStatic(res, path.join(PUB, p.slice(1)));
+    if (["/logo.svg", "/logo.png", "/logo-dark.png", "/apple-touch-icon.png", "/favicon-32.png", "/icon-192.png", "/icon-512.png", "/brain-logo.svg", "/brain-favicon-32.png", "/brain-apple-touch-icon.png", "/brain-icon-192.png", "/brain-icon-512.png", "/io-icon-192.png", "/io-icon-512.png", "/io-favicon.svg", "/io-nav.png"].includes(p)) return serveStatic(res, path.join(PUB, p.slice(1)));
     const bm = p.match(/^\/brand\/([a-z0-9-]+)\/([a-z0-9-]+\.(?:png|svg))$/);
     if (bm) return serveStatic(res, path.join(PUB, "brand", bm[1], bm[2]));
     if (p === "/statesmap.js") return serveStatic(res, path.join(PUB, "statesmap.js"), "no-cache");

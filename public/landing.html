@@ -53,8 +53,7 @@
   nav{position:sticky;top:0;z-index:50;background:var(--navbg);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
   nav .wrap{display:flex;align-items:center;justify-content:space-between;height:62px}
   .logo{font-weight:700;font-size:19px;letter-spacing:.3px;display:flex;align-items:center;gap:9px}
-  .logo .mk{width:28px;height:28px;border-radius:8px;background:var(--brand);display:grid;place-items:center;
-    color:var(--btxt);font-size:13px;font-weight:800;box-shadow:0 0 18px -3px var(--glow)}
+  .logo .mk{width:34px;height:34px;object-fit:contain;display:block}
   .logo b{color:var(--brand)}
   .navlinks{display:flex;align-items:center;gap:10px}
   .navlinks a.lk{color:var(--muted);font-size:14px;padding:8px 10px}
@@ -169,7 +168,7 @@
 <nav><div class="wrap">
   <div class="navleft">
     <button class="navtog" id="navTog" aria-label="Open menu" aria-expanded="false">☰</button>
-    <div class="logo"><span class="mk">IO</span> Ingenium <b>One</b></div>
+    <div class="logo"><img class="mk" src="/io-nav.png" alt="Ingenium One" width="34" height="34"> Ingenium <b>One</b></div>
   </div>
   <div class="navlinks">
     <a class="lk hide-sm" href="#how">How it works</a>
@@ -183,7 +182,7 @@
 <div class="drawer-ov" id="drawerOv"></div>
 <aside class="drawer" id="drawer" aria-hidden="true">
   <div class="dhead">
-    <div class="logo" style="font-size:17px"><span class="mk">IO</span> Ingenium <b>One</b></div>
+    <div class="logo" style="font-size:17px"><img class="mk" src="/io-nav.png" alt="Ingenium One" width="34" height="34"> Ingenium <b>One</b></div>
     <button class="dclose" id="drawerClose" aria-label="Close menu">✕</button>
   </div>
   <a class="ditem" href="#" id="dHome">Home</a>
