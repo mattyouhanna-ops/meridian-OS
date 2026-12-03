@@ -63,11 +63,11 @@
   @media(max-width:620px){
     nav .wrap{padding:0 14px}
     .navlinks{gap:7px}
-    .logo{font-size:17px}
-    .navlinks a.login{font-size:13.5px;padding:7px 12px;border-width:1.5px}
+    .logo{font-size:17px;white-space:nowrap}
+    /* Log in and Start free live in the left menu on phones, so hide them here to stop the crowding */
+    .navlinks a.login, .navlinks .btn{display:none}
     .navlinks #themeLabel{display:none}
     .navlinks .themebtn{padding:0 10px}
-    .navlinks .btn{font-size:14px;padding:10px 14px}
   }
   .hero{padding:78px 0 60px}
   .hero-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:center}
