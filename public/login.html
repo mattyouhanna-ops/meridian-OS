@@ -50,9 +50,22 @@ input:focus,textarea:focus{border-color:#22c8ff}
 .ok{text-align:center}
 .ok .big{font-size:40px;margin-bottom:8px}
 .hide{display:none}
+/* App opener (splash) — shows only when launched as the installed app */
+#splash{position:fixed;inset:0;z-index:9999;display:none;flex-direction:column;align-items:center;justify-content:center;
+  background:radial-gradient(1000px 600px at 50% 40%,rgba(34,200,255,.16),transparent 60%),#060a0f;transition:opacity .45s ease}
+#splash.out{opacity:0}
+#splash .mark{width:124px;height:124px;object-fit:contain;filter:drop-shadow(0 0 28px rgba(34,200,255,.55));animation:iopulse 2.2s ease-in-out infinite}
+#splash .wm{margin-top:16px;font-weight:800;font-size:22px;letter-spacing:3px;opacity:0;transform:translateY(6px);animation:iofade .9s ease forwards .35s}
+#splash .wm b{color:#22c8ff}
+#splash .bar{margin-top:22px;width:120px;height:3px;border-radius:3px;background:#17232e;overflow:hidden;position:relative}
+#splash .bar i{position:absolute;top:0;left:-40%;width:40%;height:100%;border-radius:3px;background:linear-gradient(90deg,transparent,#22c8ff,transparent);animation:ioslide 1.2s ease-in-out infinite}
+@keyframes iopulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+@keyframes iofade{to{opacity:1;transform:translateY(0)}}
+@keyframes ioslide{0%{left:-40%}100%{left:100%}}
 </style>
 </head>
 <body>
+<div id="splash"><img class="mark" src="/io-nav.png" alt=""><div class="wm">INGENIUM <b>ONE</b></div><div class="bar"><i></i></div></div>
 <div class="wrap">
 
   <!-- LANDING -->
@@ -83,7 +96,7 @@ input:focus,textarea:focus{border-color:#22c8ff}
     <input id="email" type="email" autocomplete="username" inputmode="email" placeholder="you@email.com" required>
     <label for="pass">Password</label>
     <input id="pass" type="password" autocomplete="current-password" placeholder="Your password" required>
-    <label for="remember" style="display:flex;align-items:center;gap:8px;margin:14px 0 2px;font-size:13px;color:#a9a9af;cursor:pointer"><input id="remember" type="checkbox" style="width:auto;margin:0"> Remember me for 30 days</label>
+    <label for="remember" style="display:flex;align-items:center;gap:8px;margin:14px 0 2px;font-size:13px;color:#a9a9af;cursor:pointer"><input id="remember" type="checkbox" checked style="width:auto;margin:0"> Keep me signed in for 30 days</label>
     <button class="btn" id="go" type="submit" style="margin-top:16px">Sign in</button>
     <div class="err" id="loginErr"></div>
     <div class="foot">POWERED BY INGENIUM ONE</div>
@@ -143,12 +156,28 @@ $('backFromLogin').onclick=()=>show('landing');
 $('backFromReq').onclick=()=>show('landing');
 $('doneBack').onclick=()=>show('landing');
 
-// If already signed in, go straight to the dashboard (non-blocking, capped at 2.5s).
+// App opener: when launched as the installed app, play a short Ingenium One
+// opener, then either drop the person straight on their card (if still signed
+// in from the last 30 days) or show the sign-up / log-in page. In a normal
+// browser tab there's no opener and we route instantly, same as before.
+const SPLASH_MS=5000; // opener length; tap anywhere to skip
+const standalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
+const splashEl=document.getElementById('splash');
+let _splashDone; const splashDone=new Promise(r=>{_splashDone=r;});
+function endSplash(){ if(!splashEl){_splashDone();return;} splashEl.classList.add('out'); setTimeout(()=>{splashEl.style.display='none';},460); _splashDone(); }
+if(standalone&&splashEl){
+  splashEl.style.display='flex';
+  const t=setTimeout(endSplash,SPLASH_MS);
+  splashEl.addEventListener('click',()=>{clearTimeout(t);endSplash();},{once:true});
+}else{ if(splashEl) splashEl.style.display='none'; _splashDone(); }
 (async()=>{
-  const ctrl=new AbortController(); const to=setTimeout(()=>ctrl.abort(),2500);
-  try{ const r=await fetch('/api/whoami',{credentials:'same-origin',signal:ctrl.signal}); const j=await r.json(); clearTimeout(to);
-    if(j&&j.role&&j.url) return route(j.url);
-  }catch(e){ clearTimeout(to); }
+  let dest=null;
+  try{ const ctrl=new AbortController(); const to=setTimeout(()=>ctrl.abort(),2500);
+    const r=await fetch('/api/whoami',{credentials:'same-origin',signal:ctrl.signal}); const j=await r.json(); clearTimeout(to);
+    if(j&&j.role&&j.url) dest=j.url;
+  }catch(e){}
+  await splashDone;
+  if(dest) route(dest);
 })();
 
 // Login

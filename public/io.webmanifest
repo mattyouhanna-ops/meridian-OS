@@ -2,7 +2,7 @@
   "name": "Ingenium One",
   "short_name": "Ingenium One",
   "description": "Ingenium One — verified digital business cards for professionals.",
-  "start_url": "/",
+  "start_url": "/login",
   "scope": "/",
   "display": "standalone",
   "background_color": "#060a0f",
