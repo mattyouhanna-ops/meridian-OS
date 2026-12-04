@@ -1,0 +1,64 @@
+# Codemagic build for the Ingenium One iOS app (Capacitor wrapper in /mobile).
+# Builds on a cloud Mac and uploads to TestFlight. No local Mac needed.
+#
+# Before the first build, set these up in the Codemagic web app (one time):
+#   1. Team settings > Integrations > App Store Connect: add your API key and
+#      name the integration exactly:  Ingenium One ASC
+#   2. That's it for signing. Codemagic creates the certificate and profile.
+#
+# The App Store Connect app record (bundle id com.ingeniumone.app) must exist
+# before publishing works. Steps for that are in the chat.
+
+workflows:
+  ios-release:
+    name: Ingenium One iOS
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    working_directory: mobile
+    integrations:
+      app_store_connect: Ingenium One ASC
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.ingeniumone.app
+      vars:
+        BUNDLE_ID: "com.ingeniumone.app"
+        XCODE_SCHEME: "App"
+      node: 20
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Install npm dependencies
+        script: |
+          npm install
+      - name: Generate app icon and splash
+        script: |
+          npx @capacitor/assets generate --ios || echo "assets step skipped"
+      - name: Add and sync the iOS project
+        script: |
+          npx cap add ios || true
+          npx cap sync ios
+      - name: Set iOS deployment target and install pods
+        script: |
+          cd ios/App
+          sed -i '' "s/platform :ios, '.*'/platform :ios, '15.0'/" Podfile || true
+          pod install
+      - name: Set up code signing
+        script: |
+          keychain initialize
+          app-store-connect fetch-signing-files "$BUNDLE_ID" --type IOS_APP_STORE --create
+          keychain add-certificates
+          xcode-project use-profiles
+      - name: Build the signed app
+        script: |
+          xcode-project build-ipa \
+            --project "ios/App/App.xcodeproj" \
+            --scheme "$XCODE_SCHEME"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
+        submit_to_app_store: false

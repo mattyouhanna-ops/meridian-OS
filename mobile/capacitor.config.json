@@ -1,0 +1,21 @@
+{
+  "appId": "com.ingeniumone.app",
+  "appName": "Ingenium One",
+  "webDir": "www",
+  "server": {
+    "url": "https://ingeniumone.up.railway.app",
+    "cleartext": false
+  },
+  "ios": {
+    "contentInset": "always",
+    "backgroundColor": "#060a0f",
+    "limitsNavigationsToAppBoundDomains": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1200,
+      "backgroundColor": "#060a0f",
+      "showSpinner": false
+    }
+  }
+}
