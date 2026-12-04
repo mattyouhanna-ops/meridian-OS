@@ -18,6 +18,8 @@ workflows:
     integrations:
       app_store_connect: Ingenium One ASC
     environment:
+      groups:
+        - signing
       ios_signing:
         distribution_type: app_store
         bundle_identifier: com.ingeniumone.app
@@ -43,11 +45,8 @@ workflows:
           cd ios/App
           sed -i '' "s/platform :ios, '.*'/platform :ios, '15.0'/" Podfile || true
           pod install
-      - name: Set up code signing
+      - name: Apply the signing profile to the project
         script: |
-          keychain initialize
-          app-store-connect fetch-signing-files "$BUNDLE_ID" --type IOS_APP_STORE --create
-          keychain add-certificates
           xcode-project use-profiles
       - name: Build the signed app
         script: |
