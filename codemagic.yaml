@@ -20,9 +20,6 @@ workflows:
     environment:
       groups:
         - signing
-      ios_signing:
-        distribution_type: app_store
-        bundle_identifier: com.ingeniumone.app
       vars:
         BUNDLE_ID: "com.ingeniumone.app"
         XCODE_SCHEME: "App"
@@ -45,8 +42,14 @@ workflows:
           cd ios/App
           sed -i '' "s/platform :ios, '.*'/platform :ios, '15.0'/" Podfile || true
           pod install
-      - name: Apply the signing profile to the project
+      - name: Create and apply signing certificate and profile
         script: |
+          keychain initialize
+          app-store-connect fetch-signing-files "$BUNDLE_ID" \
+            --type IOS_APP_STORE \
+            --create \
+            --certificate-key @env:CERTIFICATE_PRIVATE_KEY
+          keychain add-certificates
           xcode-project use-profiles
       - name: Build the signed app
         script: |
