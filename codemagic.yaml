@@ -40,7 +40,11 @@ workflows:
       - name: Set iOS deployment target and install pods
         script: |
           cd ios/App
-          sed -i '' "s/platform :ios, '.*'/platform :ios, '15.0'/" Podfile || true
+          # Xcode 27 requires iOS 15+. Bump the app target, the Podfile platform,
+          # and force every pod target to 15.0.
+          sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]*;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/g' App.xcodeproj/project.pbxproj
+          sed -i '' "s/platform :ios, '[0-9.]*'/platform :ios, '15.0'/" Podfile
+          grep -q "post_install" Podfile || printf '\npost_install do |installer|\n  installer.pods_project.targets.each do |t|\n    t.build_configurations.each do |c|\n      c.build_settings["IPHONEOS_DEPLOYMENT_TARGET"] = "15.0"\n    end\n  end\nend\n' >> Podfile
           pod install
       - name: Create and apply signing certificate and profile
         script: |
