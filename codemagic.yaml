@@ -53,9 +53,18 @@ workflows:
           xcode-project use-profiles
       - name: Build the signed app
         script: |
+          set +e
           xcode-project build-ipa \
             --workspace "ios/App/App.xcworkspace" \
             --scheme "$XCODE_SCHEME"
+          code=$?
+          if [ $code -ne 0 ]; then
+            echo "========== XCODEBUILD ERROR OUTPUT =========="
+            grep -nE "error:|fatal|No profiles|requires a provisioning|Signing|not found" /tmp/xcodebuild_logs/*.log | tail -60
+            echo "========== LAST 80 LINES OF LOG =========="
+            tail -80 /tmp/xcodebuild_logs/*.log
+          fi
+          exit $code
     artifacts:
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
