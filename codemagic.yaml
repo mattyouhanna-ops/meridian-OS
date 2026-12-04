@@ -16,7 +16,7 @@ workflows:
     max_build_duration: 60
     working_directory: mobile
     integrations:
-      app_store_connect: Ingenium One ASC
+      app_store_connect: Ingenium One
     environment:
       groups:
         - signing
