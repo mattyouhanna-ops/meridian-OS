@@ -161,10 +161,23 @@
   .drawer a.ditem:hover{background:var(--panel2);border-color:var(--line)}
   .drawer a.ditem.cta{background:var(--brand);color:var(--btxt);text-align:center;margin-top:8px;box-shadow:0 0 22px -6px var(--glow)}
   .drawer .dsep{height:1px;background:var(--line);margin:10px 0}
+  /* App opener (splash) — only when launched as the installed app */
+  #splash{position:fixed;inset:0;z-index:99999;display:none;flex-direction:column;align-items:center;justify-content:center;
+    background:radial-gradient(1000px 600px at 50% 40%,rgba(34,200,255,.16),transparent 60%),#060a0f;transition:opacity .45s ease}
+  #splash.out{opacity:0}
+  #splash .mark{width:124px;height:124px;object-fit:contain;filter:drop-shadow(0 0 28px rgba(34,200,255,.55));animation:iopulse 2.2s ease-in-out infinite}
+  #splash .wm{margin-top:16px;font-weight:800;font-size:22px;letter-spacing:3px;color:#eafaff;opacity:0;transform:translateY(6px);animation:iofade .9s ease forwards .35s}
+  #splash .wm b{color:#22c8ff}
+  #splash .bar{margin-top:22px;width:120px;height:3px;border-radius:3px;background:#17232e;overflow:hidden;position:relative}
+  #splash .bar i{position:absolute;top:0;left:-40%;width:40%;height:100%;border-radius:3px;background:linear-gradient(90deg,transparent,#22c8ff,transparent);animation:ioslide 1.2s ease-in-out infinite}
+  @keyframes iopulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+  @keyframes iofade{to{opacity:1;transform:translateY(0)}}
+  @keyframes ioslide{0%{left:-40%}100%{left:100%}}
 </style>
 <script>try{var t=localStorage.getItem('io-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
 </head>
 <body>
+<div id="splash"><img class="mark" src="/io-nav.png" alt=""><div class="wm">INGENIUM <b>ONE</b></div><div class="bar"><i></i></div></div>
 <nav><div class="wrap">
   <div class="navleft">
     <button class="navtog" id="navTog" aria-label="Open menu" aria-expanded="false">☰</button>
@@ -315,6 +328,32 @@
   var home=document.getElementById('dHome'); if(home) home.addEventListener('click',function(e){ e.preventDefault(); window.scrollTo({top:0,behavior:'smooth'}); });
 })();
 </script>
-<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){});});}</script>
+<script>
+// App opener + smart entry. Only when launched from the home screen (installed app):
+// play a short Ingenium One opener, then send a signed-in member straight to their
+// card. New or logged-out people stay here on the welcoming home page. In a normal
+// browser tab there's no opener and nothing is redirected.
+(function(){
+  var standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  var splash = document.getElementById('splash');
+  if(!standalone){ if(splash) splash.style.display='none'; return; }
+  var SPLASH_MS = 5000; // opener length; tap anywhere to skip
+  var done=false, dest=null, ready=false;
+  function finish(){
+    if(done) return; done=true;
+    if(dest){ location.replace(dest); return; }
+    if(splash){ splash.classList.add('out'); setTimeout(function(){ splash.style.display='none'; },460); }
+  }
+  if(splash){ splash.style.display='flex'; splash.addEventListener('click',finish,{once:true}); }
+  var timer=setTimeout(function(){ ready=true; finish(); }, SPLASH_MS);
+  try{
+    var ctrl=new AbortController(); var to=setTimeout(function(){ctrl.abort();},2500);
+    fetch('/api/whoami',{credentials:'same-origin',signal:ctrl.signal}).then(function(r){return r.json();}).then(function(j){
+      clearTimeout(to);
+      if(j&&j.role&&j.url) dest=j.url;
+    }).catch(function(){}).then(function(){ /* if the opener already finished waiting, go now */ if(ready) finish(); });
+  }catch(e){}
+})();
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){});});}</script>
 </body>
 </html>
