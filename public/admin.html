@@ -925,8 +925,29 @@ async function boot(){
   const st=await (await api(AB+'/api/auth/status')).json();
   if(!st.setup){ showGate(st.inviteRequired && !INVITE ? 'invite' : 'setup'); return; }
   const me=await api(AB+'/api/auth/me');
-  if(me.ok) return loadDash();
+  if(me.ok){ loadDash(); initNativePush(); return; }
   showGate('login');
+}
+// When running inside the installed Ingenium One app, register this phone with
+// Apple for native push so lead alerts arrive like any other app notification.
+async function initNativePush(){
+  try{
+    var C=window.Capacitor;
+    var native=C&&(typeof C.isNativePlatform==='function'?C.isNativePlatform():(C.platform&&C.platform!=='web'));
+    if(!native) return;
+    var PN=C.Plugins&&C.Plugins.PushNotifications;
+    if(!PN) return;
+    var perm=await PN.requestPermissions();
+    if(!perm||perm.receive!=='granted') return;
+    PN.addListener('registration',function(t){
+      if(t&&t.value){ api(AB+'/api/admin/push-register-native',{method:'POST',body:JSON.stringify({token:t.value})}).catch(function(){}); }
+    });
+    PN.addListener('registrationError',function(){});
+    PN.addListener('pushNotificationActionPerformed',function(ev){
+      try{ var u=ev&&ev.notification&&ev.notification.data&&ev.notification.data.url; if(u) location.href=u; }catch(e){}
+    });
+    await PN.register();
+  }catch(e){}
 }
 function showGate(which){
   $('app').hidden=true; $('gate').hidden=false;

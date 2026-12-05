@@ -28,6 +28,7 @@ import {
 import { cardPNG } from "./lib/og.js";
 import { alertNewLead, sendEmail, welcomeEmailHTML, emailStatus, sendTestEmail, emailHealth, sendCardShare } from "./lib/notify.js";
 import { vapidPublicKey, addSubscription, pushToAgent } from "./lib/push.js";
+import { addNativeToken, pushNativeToAgent } from "./lib/apns.js";
 import { normalizePlan, TRIAL_DAYS } from "./lib/plans.js";
 import { billingOn, createCheckoutForSignup, verifyWebhook, createBillingPortalSession } from "./lib/billing.js";
 import { initScanner, createScan, listNotes, getNote, notePhoto, retryNote, deleteNote, setTodo, resolveUnclear } from "./lib/scanner.js";
@@ -667,12 +668,14 @@ async function handleQuote(agent, body, req, owner = agent) {
   const bits2 = [entry.product, entry.coverage, entry.budget].filter(Boolean).join(" · ");
   // Push goes to the OWNER agent's devices (extra cards have no push subs of their
   // own) and links to THIS card's dashboard.
-  pushToAgent(owner, {
+  const pushPayload = {
     title: entry.kind === "appointment" ? "New appointment" + who2 : "New quote" + who2,
     body: bits2 || "Tap to view and respond.",
     url: `${originOf(req)}/a/${agent.slug}/admin`,
     tag: "lead",
-  }).catch(() => {});
+  };
+  pushToAgent(owner, pushPayload).catch(() => {});       // web push (home-screen site)
+  pushNativeToAgent(owner, pushPayload).catch(() => {}); // native push (installed app)
   return { ok: true };
 }
 
@@ -958,6 +961,7 @@ async function handleAdmin(agent, sub, method, body, req, owner = agent, isExtra
   }
   if (sub === "onboarded" && method === "POST") { owner.mustChange = false; save(); return { status: 200, data: { ok: true } }; }
   if (sub === "push-subscribe" && method === "POST") { addSubscription(owner, body.subscription); return { status: 200, data: { ok: true } }; }
+  if (sub === "push-register-native" && method === "POST") { addNativeToken(owner, body.token); return { status: 200, data: { ok: true } }; }
   if (sub === "photo" && method === "POST") {
     try {
       const m = String(body.image || "").match(/^data:image\/[a-z+]+;base64,([A-Za-z0-9+/=]+)$/);
