@@ -37,16 +37,12 @@ workflows:
         script: |
           npx cap add ios || true
           npx cap sync ios
-      - name: Set iOS deployment target and install pods
+      - name: Set iOS deployment target
         script: |
           cd ios/App
-          # Xcode 27 requires iOS 15+. Capacitor defaults to 14 and its pod helper
-          # resets the pods during install, so we patch the app target and the
-          # Podfile, run install, then force the GENERATED pods project to 15.0.
+          # Capacitor 8.5 uses Swift Package Manager (no Podfile). Just make sure the
+          # app target is iOS 15+ for Xcode 27.
           sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]*;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/g' App.xcodeproj/project.pbxproj
-          sed -i '' "s/platform :ios, '[0-9.]*'/platform :ios, '15.0'/" Podfile
-          pod install
-          sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]*;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/g' Pods/Pods.xcodeproj/project.pbxproj
       - name: Give the build a unique number
         script: |
           cd ios/App
@@ -64,7 +60,7 @@ workflows:
         script: |
           set +e
           xcode-project build-ipa \
-            --workspace "ios/App/App.xcworkspace" \
+            --project "ios/App/App.xcodeproj" \
             --scheme "$XCODE_SCHEME"
           code=$?
           if [ $code -ne 0 ]; then
