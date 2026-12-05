@@ -47,6 +47,10 @@ workflows:
           sed -i '' "s/platform :ios, '[0-9.]*'/platform :ios, '15.0'/" Podfile
           pod install
           sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]*;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/g' Pods/Pods.xcodeproj/project.pbxproj
+      - name: Give the build a unique number
+        script: |
+          cd ios/App
+          agvtool new-version -all "$BUILD_NUMBER" || /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUMBER" App/Info.plist
       - name: Create and apply signing certificate and profile
         script: |
           keychain initialize
