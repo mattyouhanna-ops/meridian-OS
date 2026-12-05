@@ -1814,15 +1814,38 @@ $('pc_go').addEventListener('click',async()=>{
 });
 $('signout').addEventListener('click',async()=>{await api(AB+'/api/auth/logout',{method:'POST'});showGate('login');});
 (function(){var pt=$('pushTest'); if(!pt) return; pt.addEventListener('click',async()=>{
-  var out=$('pushTestOut'); out.textContent='Sending test...';
+  var out=$('pushTestOut'); var show=function(s){ out.textContent=s; };
+  var C=window.Capacitor;
+  var native=C&&(typeof C.isNativePlatform==='function'?C.isNativePlatform():(C.platform&&C.platform!=='web'));
+  if(!native){ show('Not running inside the installed app, so there is no phone to register. Open this from the Ingenium One app.'); return; }
+  var PN=C.Plugins&&C.Plugins.PushNotifications;
+  if(!PN){ show('The push feature is not in this app build.'); return; }
+  show('Asking permission...');
+  try{ var perm=await PN.requestPermissions(); if(!perm||perm.receive!=='granted'){ show('Notifications are not allowed (got: '+(perm&&perm.receive)+'). Turn them on in your phone Settings for Ingenium One.'); return; } }
+  catch(e){ show('Permission request failed: '+(e&&e.message||e)); return; }
+  show('Getting your phone token from Apple...');
+  var done=false;
+  var tokenP=new Promise(function(resolve){
+    PN.addListener('registration',function(t){ if(!done){ done=true; resolve(t&&t.value||''); } });
+    PN.addListener('registrationError',function(e){ if(!done){ done=true; resolve({err:(e&&(e.error||e.message))||'registrationError'}); } });
+  });
+  try{ await PN.register(); }catch(e){ show('register() failed: '+(e&&e.message||e)); return; }
+  var tok=await Promise.race([tokenP, new Promise(function(r){ setTimeout(function(){ r({timeout:true}); },9000); })]);
+  if(tok&&tok.timeout){ show('Apple did not return a token (timed out). The build may be missing the push capability.'); return; }
+  if(tok&&tok.err){ show('Apple registration error: '+tok.err); return; }
+  if(!tok){ show('No token came back from Apple.'); return; }
+  show('Saving your phone to the server...');
+  try{ var sr=await api(AB+'/api/admin/push-register-native',{method:'POST',body:JSON.stringify({token:tok})}); if(!sr.ok){ show('Saving failed (server said '+sr.status+'). Sign out and back in, then retry.'); return; } }
+  catch(e){ show('Saving failed: '+(e&&e.message||e)); return; }
+  show('Saved. Sending a test notification...');
   try{
     var r=await (await api(AB+'/api/admin/push-selftest',{method:'POST'})).json();
-    if(!r||!r.ok){ out.textContent='Could not run the test.'; return; }
-    if(!r.configured){ out.textContent='Server is not set up for app notifications yet.'; return; }
-    if(!r.devices){ out.textContent='This phone is not registered for notifications yet. Fully close and reopen the app, then try again.'; return; }
+    if(!r||!r.ok){ show('Could not run the test.'); return; }
+    if(!r.configured){ show('Your phone saved, but the server is missing the Apple keys (APNS_KEY / KEY_ID / TEAM_ID).'); return; }
+    if(!r.devices){ show('Token did not stick on the server. Sign out and back in, then retry.'); return; }
     var lines=(r.results||[]).map(function(x){return x.reason;}).join(' | ');
-    out.textContent='Registered devices: '+r.devices+'. '+(lines||'No response.');
-  }catch(e){ out.textContent='Could not run the test.'; }
+    show('Devices: '+r.devices+'. '+(lines||'no response'));
+  }catch(e){ show('Test send failed: '+(e&&e.message||e)); }
 });})();
 $('signoutAll').addEventListener('click',async()=>{if(!confirm('Sign out everywhere?'))return;await api(AB+'/api/admin/signout-all',{method:'POST'});await api(AB+'/api/auth/logout',{method:'POST'});showGate('login');});
 window.addEventListener('beforeunload',e=>{ if(!$('app').hidden && isDirty()){ e.preventDefault(); e.returnValue=''; } });
