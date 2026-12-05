@@ -260,9 +260,9 @@ function brainSecret() { const d = db(); if (!d.secret) { d.secret = crypto.rand
 function makeBrainCookie() {
   const payload = Buffer.from(JSON.stringify({ r: "brain", x: Date.now() + 72 * 3600e3 })).toString("base64url");
   const sig = crypto.createHmac("sha256", brainSecret()).update(payload).digest("base64url");
-  return `${BRAIN_COOKIE}=${payload}.${sig}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${72 * 3600}` + (BRAIN_SECURE ? "; Secure" : "");
+  return `${BRAIN_COOKIE}=${payload}.${sig}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${72 * 3600}` + (BRAIN_SECURE ? "; Secure" : "");
 }
-const clearBrainCookie = `${BRAIN_COOKIE}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0` + (BRAIN_SECURE ? "; Secure" : "");
+const clearBrainCookie = `${BRAIN_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0` + (BRAIN_SECURE ? "; Secure" : "");
 function brainAuthed(req) {
   const raw = parseCookies(req.headers.cookie || "")[BRAIN_COOKIE];
   if (!raw) return false;
