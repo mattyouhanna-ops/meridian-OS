@@ -40,12 +40,13 @@ workflows:
       - name: Set iOS deployment target and install pods
         script: |
           cd ios/App
-          # Xcode 27 requires iOS 15+. Bump the app target, the Podfile platform,
-          # and force every pod target to 15.0.
+          # Xcode 27 requires iOS 15+. Capacitor defaults to 14 and its pod helper
+          # resets the pods during install, so we patch the app target and the
+          # Podfile, run install, then force the GENERATED pods project to 15.0.
           sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]*;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/g' App.xcodeproj/project.pbxproj
           sed -i '' "s/platform :ios, '[0-9.]*'/platform :ios, '15.0'/" Podfile
-          grep -q "post_install" Podfile || printf '\npost_install do |installer|\n  installer.pods_project.targets.each do |t|\n    t.build_configurations.each do |c|\n      c.build_settings["IPHONEOS_DEPLOYMENT_TARGET"] = "15.0"\n    end\n  end\nend\n' >> Podfile
           pod install
+          sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]*;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/g' Pods/Pods.xcodeproj/project.pbxproj
       - name: Create and apply signing certificate and profile
         script: |
           keychain initialize
