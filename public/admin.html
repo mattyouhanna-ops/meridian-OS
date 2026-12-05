@@ -720,6 +720,10 @@
             <label>New passcode (min 6)</label><input id="pc_new" type="password" autocomplete="new-password">
             <div class="err" id="pc_err"></div>
             <div class="row" style="margin-top:10px"><button class="btn sm" id="pc_go">Update passcode</button><button class="btn sm danger" id="signoutAll">Sign out all devices</button></div>
+            <div class="sec" style="margin:18px 0 0">Notifications</div>
+            <p class="muted" style="font-size:12px;margin:4px 0 8px">Send yourself a test to check lead alerts reach this phone.</p>
+            <div class="row"><button class="btn sm" id="pushTest">Send a test notification</button></div>
+            <p class="muted" id="pushTestOut" style="font-size:12px;margin:8px 0 0"></p>
             <div style="display:flex;align-items:center;justify-content:space-between;margin-top:18px"><div class="sec" style="margin:0">Who viewed your card</div><button type="button" class="btn sm ghost" id="clearVisitsSec">Clear</button></div>
             <p class="muted" style="font-size:12px;margin:4px 0 0">Every open of your card, the link used, device, place and time.</p>
             <div id="visitLogSec"></div>
@@ -1809,6 +1813,17 @@ $('pc_go').addEventListener('click',async()=>{
   $('pc_cur').value='';$('pc_new').value='';toast('Passcode updated');
 });
 $('signout').addEventListener('click',async()=>{await api(AB+'/api/auth/logout',{method:'POST'});showGate('login');});
+(function(){var pt=$('pushTest'); if(!pt) return; pt.addEventListener('click',async()=>{
+  var out=$('pushTestOut'); out.textContent='Sending test...';
+  try{
+    var r=await (await api(AB+'/api/admin/push-selftest',{method:'POST'})).json();
+    if(!r||!r.ok){ out.textContent='Could not run the test.'; return; }
+    if(!r.configured){ out.textContent='Server is not set up for app notifications yet.'; return; }
+    if(!r.devices){ out.textContent='This phone is not registered for notifications yet. Fully close and reopen the app, then try again.'; return; }
+    var lines=(r.results||[]).map(function(x){return x.reason;}).join(' | ');
+    out.textContent='Registered devices: '+r.devices+'. '+(lines||'No response.');
+  }catch(e){ out.textContent='Could not run the test.'; }
+});})();
 $('signoutAll').addEventListener('click',async()=>{if(!confirm('Sign out everywhere?'))return;await api(AB+'/api/admin/signout-all',{method:'POST'});await api(AB+'/api/auth/logout',{method:'POST'});showGate('login');});
 window.addEventListener('beforeunload',e=>{ if(!$('app').hidden && isDirty()){ e.preventDefault(); e.returnValue=''; } });
 

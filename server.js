@@ -28,7 +28,7 @@ import {
 import { cardPNG } from "./lib/og.js";
 import { alertNewLead, sendEmail, welcomeEmailHTML, emailStatus, sendTestEmail, emailHealth, sendCardShare } from "./lib/notify.js";
 import { vapidPublicKey, addSubscription, pushToAgent } from "./lib/push.js";
-import { addNativeToken, pushNativeToAgent } from "./lib/apns.js";
+import { addNativeToken, pushNativeToAgent, pushNativeDiag } from "./lib/apns.js";
 import { normalizePlan, TRIAL_DAYS } from "./lib/plans.js";
 import { billingOn, createCheckoutForSignup, verifyWebhook, createBillingPortalSession } from "./lib/billing.js";
 import { initScanner, createScan, listNotes, getNote, notePhoto, retryNote, deleteNote, setTodo, resolveUnclear } from "./lib/scanner.js";
@@ -962,6 +962,10 @@ async function handleAdmin(agent, sub, method, body, req, owner = agent, isExtra
   if (sub === "onboarded" && method === "POST") { owner.mustChange = false; save(); return { status: 200, data: { ok: true } }; }
   if (sub === "push-subscribe" && method === "POST") { addSubscription(owner, body.subscription); return { status: 200, data: { ok: true } }; }
   if (sub === "push-register-native" && method === "POST") { addNativeToken(owner, body.token); return { status: 200, data: { ok: true } }; }
+  if (sub === "push-selftest" && method === "POST") {
+    const diag = await pushNativeDiag(owner, { title: "Test notification", body: "If you see this, lead alerts are working.", url: `${originOf(req)}/a/${agent.slug}/admin`, tag: "lead" });
+    return { status: 200, data: { ok: true, ...diag } };
+  }
   if (sub === "photo" && method === "POST") {
     try {
       const m = String(body.image || "").match(/^data:image\/[a-z+]+;base64,([A-Za-z0-9+/=]+)$/);
