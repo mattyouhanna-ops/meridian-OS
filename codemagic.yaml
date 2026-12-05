@@ -43,11 +43,6 @@ workflows:
           # Capacitor 8.5 uses Swift Package Manager (no Podfile). Just make sure the
           # app target is iOS 15+ for Xcode 27.
           sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]*;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/g' App.xcodeproj/project.pbxproj
-      - name: Enable push notifications entitlement
-        script: |
-          cd ios/App
-          printf '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0">\n<dict>\n\t<key>aps-environment</key>\n\t<string>production</string>\n</dict>\n</plist>\n' > App/App.entitlements
-          perl -0pi -e 's/(PRODUCT_BUNDLE_IDENTIFIER = com\.ingeniumone\.app;)/$1\n\t\t\t\tCODE_SIGN_ENTITLEMENTS = App\/App.entitlements;/g' App.xcodeproj/project.pbxproj
       - name: Give the build a unique number
         script: |
           cd ios/App
@@ -61,6 +56,17 @@ workflows:
             --certificate-key @env:CERTIFICATE_PRIVATE_KEY
           keychain add-certificates
           xcode-project use-profiles
+      - name: Add the push entitlement (after signing, with a check)
+        script: |
+          cd ios/App
+          printf '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0">\n<dict>\n\t<key>aps-environment</key>\n\t<string>production</string>\n</dict>\n</plist>\n' > App/App.entitlements
+          # Point every build config at the entitlements file, whatever the bundle id value is.
+          perl -0pi -e 's/(PRODUCT_BUNDLE_IDENTIFIER = [^;]+;)/$1\n\t\t\t\tCODE_SIGN_ENTITLEMENTS = App\/App.entitlements;/g' App.xcodeproj/project.pbxproj
+          # Never ship a no-push build again: stop here if it did not apply.
+          if ! grep -q "CODE_SIGN_ENTITLEMENTS = App/App.entitlements;" App.xcodeproj/project.pbxproj; then
+            echo "ERROR: push entitlement was not applied to the Xcode project"; exit 1
+          fi
+          echo "Push entitlement applied to $(grep -c 'CODE_SIGN_ENTITLEMENTS = App/App.entitlements;' App.xcodeproj/project.pbxproj) config(s)."
       - name: Build the signed app
         script: |
           set +e
