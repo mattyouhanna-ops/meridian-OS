@@ -23,7 +23,7 @@ workflows:
       vars:
         BUNDLE_ID: "com.ingeniumone.app"
         XCODE_SCHEME: "App"
-      node: 20
+      node: 22
       xcode: latest
       cocoapods: default
     scripts:
