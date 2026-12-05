@@ -1248,6 +1248,10 @@ async function pushSubscribe(reg){
   }catch(e){ return false; }
 }
 async function ensurePush(){
+  // Inside the installed native app we register for real iOS push (see initNativePush),
+  // so the web-push gate (and its "add to home screen" step) must never show here.
+  var _C=window.Capacitor; var _native=_C&&(typeof _C.isNativePlatform==='function'?_C.isNativePlatform():(_C.platform&&_C.platform!=='web'));
+  if(_native){ return pgHide(); }
   const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent);
   const standalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
   const supported=('serviceWorker'in navigator)&&('PushManager'in window)&&('Notification'in window);
