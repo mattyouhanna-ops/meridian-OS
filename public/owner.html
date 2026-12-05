@@ -432,7 +432,7 @@ function genPass(){ const w=['Oak','Pine','Gold','Ridge','Harbor','Vale','Stone'
 function welcomeText(a,pass){
   const card=ORIGIN+'/a/'+a.slug;
   const p=pass?`\n2) Sign in: ${a.email} / ${pass}`:`\n2) Sign in with your email: ${a.email}`;
-  return `Hey ${first(a.name)}, your Meridian card is ready.\n\n1) Open ${card}/admin${p}\n3) Change your password, check your info, and you're live.\n\nYour card to text out: ${card}\nTip: open it on your phone, Share → Add to Home Screen for the Meridian icon.`;
+  return `Hey ${first(a.name)}, your Meridian card is ready.\n\n1) Open ${card}/admin${p}\n3) Change your password, check your info, and you're live.\n\nYour card to text out: ${card}`;
 }
 function showWelcome(box2,a,pass){
   box2.classList.remove('hide');

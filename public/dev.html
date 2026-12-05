@@ -508,7 +508,7 @@ async function createAgent(w,a,wrap){
   toast('Agent created'); loadDash();
 }
 function welcomeText(a,pass){ const card=ORIGIN+'/a/'+a.slug;
-  return `Hey ${first(a.name)}, your Meridian card is ready.\n\n1) Open ${card}/admin\n2) Sign in: ${a.email} / ${pass}\n3) Change your password, check your info, done.\n\nYour card to text out: ${card}\nTip: open it on your phone → Share → Add to Home Screen.`; }
+  return `Hey ${first(a.name)}, your Meridian card is ready.\n\n1) Open ${card}/admin\n2) Sign in: ${a.email} / ${pass}\n3) Change your password, check your info, done.\n\nYour card to text out: ${card}`; }
 function showEditAgent(x,a,row){
   const box=row.querySelector('.msgbox'); box.classList.remove('hide');
   const states=new Set(x.states||[]);
