@@ -2088,7 +2088,7 @@ function importFeeds() {
   const n = b.nodes.find((x) => x.id === "pulse") || b.nodes.find((x) => x.region !== "core" && /^pulse$/i.test((x.title || "").trim()));
   if (!n || !feed || !feed.days) return;
   n.metrics ||= []; n.log ||= [];
-  const want = [["followers", "Followers", "#", "level"], ["views", "Views", "#", "sum"], ["posts", "Posts published", "#", "sum"], ["likes", "Likes", "#", "sum"]];
+  const want = [["followers", "Followers", "#", "level"], ["views", "Views", "#", "sum"], ["posts", "Posts published", "#", "sum"], ["likes", "Likes", "#", "sum"], ["engagement", "Engagement rate", "%", "level"]];
   const ids = {};
   for (const [k, name, unit, kind] of want) {
     let m = n.metrics.find((x) => x.name.toLowerCase() === name.toLowerCase());
