@@ -312,6 +312,23 @@ function brainData() {
     store.brain.mig.oscReviewTasksV1 = true;
     save();
   }
+  // One-time (Dec 6 2026): Matt wants the TikTok stats, 30-day review and content tasks under PULSE, not OnlyScreenCrusader.
+  if (!store.brain.mig.oscToPulseV1) {
+    const osc = store.brain.nodes.find((x) => x.id === "osc") || store.brain.nodes.find((x) => /onlyscreencrusader/i.test(x.title || ""));
+    const pulse = store.brain.nodes.find((x) => x.id === "pulse") || store.brain.nodes.find((x) => x.region !== "core" && /^pulse$/i.test((x.title || "").trim()));
+    if (osc && pulse && osc !== pulse) {
+      pulse.tasks ||= [];
+      for (const t of (osc.tasks || [])) if (!pulse.tasks.some((x) => x.text === t.text)) pulse.tasks.push(t);
+      osc.tasks = [];
+      const fromFeed = new Set((osc.metrics || []).filter((m) => m.src === "metricool").map((m) => m.id));
+      osc.metrics = (osc.metrics || []).filter((m) => !fromFeed.has(m.id));
+      osc.log = (osc.log || []).filter((e) => !fromFeed.has(e.m) && e.src !== "metricool");
+      delete osc.feed; delete osc.review;
+      pulse.updatedAt = Date.now();
+    }
+    store.brain.mig.oscToPulseV1 = true;
+    save();
+  }
   // One-time: refresh tonalities to the version with a how-to on each. Runs once.
   store.brain.mig ||= {};
   if (!store.brain.mig.tonHowToV1) {
@@ -2067,10 +2084,11 @@ function importFeeds() {
   const file = path.join(path.dirname(fileURLToPath(import.meta.url)), "feeds", "osc-tiktok.json");
   let feed; try { feed = JSON.parse(fs.readFileSync(file, "utf8")); } catch { return; }
   const b = brainData();
-  const n = b.nodes.find((x) => x.id === "osc") || b.nodes.find((x) => /onlyscreencrusader/i.test(x.title || ""));
+  // Lives on the PULSE project (Matt moved it there from OnlyScreenCrusader, Dec 6 2026).
+  const n = b.nodes.find((x) => x.id === "pulse") || b.nodes.find((x) => x.region !== "core" && /^pulse$/i.test((x.title || "").trim()));
   if (!n || !feed || !feed.days) return;
   n.metrics ||= []; n.log ||= [];
-  const want = [["followers", "Followers", "#", "level"], ["views", "Views", "#", "sum"], ["posts", "Posts", "#", "sum"], ["likes", "Likes", "#", "sum"]];
+  const want = [["followers", "Followers", "#", "level"], ["views", "Views", "#", "sum"], ["posts", "Posts published", "#", "sum"], ["likes", "Likes", "#", "sum"]];
   const ids = {};
   for (const [k, name, unit, kind] of want) {
     let m = n.metrics.find((x) => x.name.toLowerCase() === name.toLowerCase());
