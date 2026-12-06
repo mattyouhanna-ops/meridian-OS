@@ -929,7 +929,7 @@ async function boot(){
   const st=await (await api(AB+'/api/auth/status')).json();
   if(!st.setup){ showGate(st.inviteRequired && !INVITE ? 'invite' : 'setup'); return; }
   const me=await api(AB+'/api/auth/me');
-  if(me.ok){ loadDash(); initNativePush(); return; }
+  if(me.ok){ loadDash(); initNativePush(); openFromNotification(); return; }
   showGate('login');
 }
 // When running inside the installed Ingenium One app, register this phone with
@@ -951,6 +951,16 @@ async function initNativePush(){
       try{ var u=ev&&ev.notification&&ev.notification.data&&ev.notification.data.url; if(u) location.href=u; }catch(e){}
     });
     await PN.register();
+    // Clear any notifications already sitting in the tray when the app opens.
+    try{ if(PN.removeAllDeliveredNotifications) await PN.removeAllDeliveredNotifications(); }catch(e){}
+  }catch(e){}
+}
+// If the app was opened by tapping a lead notification (or the link carries
+// ?lead=...), jump straight to the Leads tab so the lead is right there.
+function openFromNotification(){
+  try{
+    var id=new URLSearchParams(location.search).get('lead');
+    if(id){ curTab='leads'; applyTab(); window.scrollTo({top:0}); }
   }catch(e){}
 }
 function showGate(which){

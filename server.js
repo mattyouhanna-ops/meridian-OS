@@ -876,11 +876,14 @@ async function handleQuote(agent, body, req, owner = agent) {
   const bits2 = [entry.product, entry.coverage, entry.budget].filter(Boolean).join(" · ");
   // Push goes to the OWNER agent's devices (extra cards have no push subs of their
   // own) and links to THIS card's dashboard.
+  const unread = (agent.quotes || []).filter((q) => q.status === "new").length;
   const pushPayload = {
-    title: entry.kind === "appointment" ? "New appointment" + who2 : "New quote" + who2,
+    title: entry.kind === "appointment" ? "New appointment" + who2 : "New lead" + who2,
     body: bits2 || "Tap to view and respond.",
-    url: `${originOf(req)}/a/${agent.slug}/admin`,
+    url: `${originOf(req)}/a/${agent.slug}/admin?lead=${entry.id}`,
     tag: "lead",
+    leadId: entry.id,
+    badge: unread,
   };
   pushToAgent(owner, pushPayload).catch(() => {});       // web push (home-screen site)
   pushNativeToAgent(owner, pushPayload).catch(() => {}); // native push (installed app)
