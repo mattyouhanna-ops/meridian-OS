@@ -331,6 +331,50 @@ function brainAuthed(req) {
 }
 function ctEqual(a, b) { const A = Buffer.from(String(a)), B = Buffer.from(String(b)); return A.length === B.length && crypto.timingSafeEqual(A, B); }
 
+// ---------- Nexus: tasks close themselves when the work ships ----------
+// Every task gets a short code (T + 4 hex). A commit message that says "Done T4F2"
+// (also: closes / fixed / finished) marks that task done (codes look like T4F2A). Sources: the commit Railway
+// just deployed (no setup) and a GitHub webhook for his other repos.
+function newTaskCode() {
+  const used = new Set(); try { for (const n of (db().brain?.nodes || [])) for (const t of (n.tasks || [])) used.add(t.code); } catch {}
+  let c; do { c = "T" + crypto.randomBytes(2).toString("hex").toUpperCase(); } while (used.has(c));
+  return c;
+}
+function ensureTaskCodes(b) {
+  let changed = false;
+  for (const n of b.nodes) for (const t of (n.tasks || [])) if (!/^T[0-9A-F]{4}$/.test(t.code || "")) { t.code = newTaskCode(); changed = true; }
+  return changed;
+}
+const DONE_RX = /\b(?:done|closes?|closed|fix(?:es|ed)?|finish(?:es|ed)?|complete[sd]?)\b[:\s]*((?:#?T[0-9A-F]{4}[\s,&and]*)+)/gi;
+function codesIn(msg) {
+  const out = new Set(); let m; DONE_RX.lastIndex = 0;
+  while ((m = DONE_RX.exec(String(msg || "")))) for (const c of m[1].toUpperCase().match(/T[0-9A-F]{4}/g) || []) out.add(c);
+  return [...out];
+}
+function autoCloseFromCommits(commits, repo) {
+  const b = brainData(); b.auto ||= { seen: [], log: [] }; ensureTaskCodes(b);
+  const closed = [];
+  for (const cm of commits) {
+    const sha = String(cm.sha || "").slice(0, 40);
+    if (sha && b.auto.seen.includes(sha)) continue;
+    for (const code of codesIn(cm.message)) {
+      for (const n of b.nodes) {
+        const t = (n.tasks || []).find((x) => x.code === code && !x.done);
+        if (!t) continue;
+        t.done = true; t.doneAt = Date.now(); t.doneBy = { src: "commit", ref: sha.slice(0, 7), repo: str(repo, 80) };
+        n.updatedAt = Date.now();
+        closed.push({ t: Date.now(), code, text: t.text, project: n.title, repo: str(repo, 80), ref: sha.slice(0, 7), msg: str(String(cm.message || "").split("\n")[0], 140) });
+      }
+    }
+    if (sha) b.auto.seen.unshift(sha);
+  }
+  b.auto.seen = b.auto.seen.slice(0, 400);
+  if (closed.length) b.auto.log = [...closed, ...b.auto.log].slice(0, 200);
+  save();
+  return closed;
+}
+function githubHookSecret() { const b = brainData(); b.auto ||= { seen: [], log: [] }; if (!b.auto.secret) { b.auto.secret = crypto.randomBytes(24).toString("hex"); save(); } return b.auto.secret; }
+
 // Brain API: its own login, its own data. Not tied to the card.
 async function handleBrain(sub, method, body, req) {
   if (sub === "login" && method === "POST") {
@@ -340,7 +384,15 @@ async function handleBrain(sub, method, body, req) {
   if (sub === "logout" && method === "POST") return { status: 200, data: { ok: true }, cookie: clearBrainCookie };
   if (!brainAuthed(req) && !devSession(req)) return { status: 401, data: { error: "Locked." } };
 
-  if (sub === "" && method === "GET") { const { notes, scanGlossary, ...rest } = brainData(); return { status: 200, data: rest }; }
+  if (sub === "" && method === "GET") {
+    const b0 = brainData(); if (ensureTaskCodes(b0)) save();
+    const { notes, scanGlossary, auto, ...rest } = b0;
+    return { status: 200, data: { ...rest, autoLog: (auto && auto.log || []).slice(0, 30) } };
+  }
+  if (sub === "automation" && method === "GET") {
+    if (!devSession(req)) return { status: 401, data: { error: "Developer sign-in required." } };
+    return { status: 200, data: { hookPath: "/api/nexus/github", secret: githubHookSecret(), deployed: { sha: (process.env.RAILWAY_GIT_COMMIT_SHA || "").slice(0, 7), repo: process.env.RAILWAY_GIT_REPO_NAME || "meridian-OS" } } };
+  }
 
   // Notes Scanner
   if (method === "POST" && (sub === "scan" || sub.startsWith("note/")) && !sameOrigin(req)) return { status: 403, data: { error: "Not allowed" } };
@@ -377,9 +429,10 @@ async function handleBrain(sub, method, body, req) {
     const node = brainData().nodes.find((n) => n.id === String(body.id || ""));
     if (!node) return { status: 404, data: { error: "Project not found" } };
     node.tasks = (Array.isArray(body.tasks) ? body.tasks : []).slice(0, 300).map((t) => ({
-      id: str(t.id, 24) || crypto.randomBytes(5).toString("hex"), text: str(t.text, 240) || "Untitled",
+      id: str(t.id, 24) || crypto.randomBytes(5).toString("hex"), code: /^T[0-9A-F]{4}$/.test(t.code || "") ? t.code : newTaskCode(), text: str(t.text, 240) || "Untitled",
       pri: [1, 2, 3, 4].includes(Number(t.pri)) ? Number(t.pri) : 3, done: !!t.done,
       doneAt: t.done ? (Number(t.doneAt) || Date.now()) : 0, due: Number(t.due) || 0, createdAt: Number(t.createdAt) || Date.now(),
+      doneBy: t.done && t.doneBy && typeof t.doneBy === "object" ? { src: str(t.doneBy.src, 20), ref: str(t.doneBy.ref, 80), repo: str(t.doneBy.repo, 80) } : null,
     }));
     node.updatedAt = Date.now(); save();
     return { status: 200, data: { ok: true, tasks: node.tasks } };
@@ -1712,6 +1765,21 @@ const server = http.createServer(async (req, res) => {
     // Stripe signs the exact bytes it sends, so this route reads the raw request
     // itself (never readBody, which re-parses to JSON) and verifies the signature
     // before trusting anything. Bad/absent/tampered signature -> 400; valid -> 200.
+    // GitHub push webhook: closes Nexus tasks named in commit messages ("Done T4F2A").
+    if (p === "/api/nexus/github" && method === "POST") {
+      let raw; try { raw = await readRawBody(req, 5e6); } catch { return sendJSON(res, 413, { error: "Too large" }); }
+      const sig = String(req.headers["x-hub-signature-256"] || "");
+      const want = "sha256=" + crypto.createHmac("sha256", githubHookSecret()).update(raw).digest("hex");
+      if (!sig || sig.length !== want.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(want))) return sendJSON(res, 401, { error: "Bad signature" });
+      const ev = String(req.headers["x-github-event"] || "");
+      if (ev === "ping") return sendJSON(res, 200, { ok: true, pong: true });
+      if (ev !== "push") return sendJSON(res, 200, { ok: true, ignored: ev });
+      let body; try { body = JSON.parse(raw.toString("utf8")); } catch { return sendJSON(res, 400, { error: "Bad JSON" }); }
+      const repo = (body.repository && body.repository.name) || "";
+      const commits = (Array.isArray(body.commits) ? body.commits : []).map((c) => ({ sha: c.id, message: c.message }));
+      const closed = autoCloseFromCommits(commits, repo);
+      return sendJSON(res, 200, { ok: true, closed: closed.map((c) => c.code) });
+    }
     if (p === "/api/stripe/webhook" && method === "POST") {
       return handleStripeWebhook(req, res);
     }
@@ -1973,4 +2041,9 @@ const server = http.createServer(async (req, res) => {
 });
 
 initScanner(brainData);
+// Close any tasks named in the commit Railway just deployed (no setup needed for this repo).
+try {
+  const msg = process.env.RAILWAY_GIT_COMMIT_MESSAGE || "";
+  if (msg) { const c = autoCloseFromCommits([{ sha: process.env.RAILWAY_GIT_COMMIT_SHA || "", message: msg }], process.env.RAILWAY_GIT_REPO_NAME || "meridian-OS"); if (c.length) console.log("Nexus: auto-closed", c.map((x) => x.code).join(", ")); }
+} catch (e) { console.log("Nexus auto-close skipped:", e.message); }
 server.listen(PORT, () => console.log(`Meridian Team running on :${PORT} | billing ${billingOn() ? "on" : "off"}`));

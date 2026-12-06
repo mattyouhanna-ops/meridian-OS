@@ -268,6 +268,16 @@ select.sel:focus{outline:none;border-color:var(--line2)}
 .pm{display:flex;align-items:baseline;gap:8px;font-size:11.5px}.pm span:first-child{color:var(--muted)}.pm b{font:700 15px var(--mono)}
 .tp{display:flex;align-items:center;gap:8px;font:600 10.5px var(--mono);color:var(--dim)}.tp .bar{flex:1;height:4px;border-radius:3px;background:rgba(61,255,154,.07);overflow:hidden}.tp .bar i{display:block;height:100%;width:0;background:var(--g);transition:width 1s var(--ease)}
 
+.tc{all:unset;cursor:pointer;display:inline-block;font:700 10px/1 var(--mono);color:var(--dim);border:1px solid var(--line);border-radius:5px;padding:3px 5px;margin:4px 8px 0 0;transition:all .2s}
+.tc:hover{color:var(--g);border-color:var(--line2)}
+.autodone{color:var(--g)!important}
+.feed .fi{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:12.5px}.feed .fi:first-child{border-top:0}
+.feed .fi i{width:22px;height:22px;border-radius:7px;background:rgba(61,255,154,.12);display:grid;place-items:center;flex:none}.feed .fi i svg{width:12px;height:12px;stroke:var(--g);fill:none;stroke-width:3}
+.feed .fi b{display:block;font-weight:600}.feed .fi span{color:var(--muted);font-size:11.5px}
+.copyrow{display:flex;gap:8px;align-items:center;margin-bottom:12px}.copyrow input{flex:1;background:rgba(0,0,0,.35);border:1px solid var(--line);color:var(--text);font:12px var(--mono);padding:10px 11px;border-radius:10px;outline:none;min-width:0}
+.steps{counter-reset:s;margin:0;padding:0;list-style:none}.steps li{counter-increment:s;position:relative;padding:0 0 14px 34px;font-size:13px;color:#cfe9da}
+.steps li::before{content:counter(s);position:absolute;left:0;top:-1px;width:22px;height:22px;border-radius:7px;background:rgba(61,255,154,.12);color:var(--g);font:700 11px/22px var(--mono);text-align:center}
+
 /* brain */
 .brainwrap{position:relative;height:calc(100vh - 150px);min-height:520px;border-radius:var(--r);overflow:hidden;border:1px solid var(--line2);box-shadow:0 0 60px -20px rgba(61,255,154,.35)}
 .brainwrap iframe{width:100%;height:100%;border:0;display:block;background:#030806}
@@ -490,6 +500,7 @@ select.sel:focus{outline:none;border-color:var(--line2)}
             <label class="search"><svg><use href="#i-search"/></svg><input id="pSearch" placeholder="Search projects"></label>
             <div class="seg" id="pStatusSeg"><span class="pill"></span><button data-p="" class="on">All</button><button data-p="building">Building</button><button data-p="live">Live</button><button data-p="idea">Ideas</button><button data-p="paused">Paused</button></div>
             <div style="flex:1"></div>
+            <button class="btn sm" id="autoBtn" title="Close tasks automatically from your commits"><svg style="width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2"><use href="#i-bolt"/></svg>Auto-complete</button>
             <button class="btn pri sm" id="newProj"><svg style="width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2.4"><use href="#i-plus"/></svg>New project</button>
           </div>
           <div class="pgrid" id="pGrid"></div>
@@ -497,6 +508,8 @@ select.sel:focus{outline:none;border-color:var(--line2)}
         <div class="card">
           <div class="ch"><div><h3>Priorities</h3><small>Every open task, most important first</small></div></div>
           <div id="nextList" style="max-height:520px;overflow:auto;margin-right:-8px;padding-right:8px"></div>
+          <div class="ch" style="margin:22px 0 8px"><div><h3>Done automatically</h3><small>Tasks closed by your commits</small></div></div>
+          <div class="feed" id="autoFeed"></div>
           <div class="ch" style="margin:22px 0 12px"><div><h3>Progress by area</h3><small>Roadmap items done vs total</small></div></div>
           <div id="areaProg"></div>
 
@@ -612,7 +625,7 @@ segInit("#teamSeg",b=>{S.tFilter=b.dataset.f; renderTeam()});
 window.addEventListener("resize",()=>{ $$(".seg").forEach(movePill); clearTimeout(window._rz); window._rz=setTimeout(drawChart,120) });
 
 /* count-up */
-function countUp(el,to,f){ const from=0,t0=performance.now(),d=1100; const step=t=>{ const k=Math.min(1,(t-t0)/d), e=1-Math.pow(1-k,3); el.textContent=f(from+(to-from)*e); if(k<1)requestAnimationFrame(step) }; requestAnimationFrame(step) }
+function countUp(el,to,f){ if(window._quiet){ el.textContent=f(to); return } const from=0,t0=performance.now(),d=1100; const step=t=>{ const k=Math.min(1,(t-t0)/d), e=1-Math.pow(1-k,3); el.textContent=f(from+(to-from)*e); if(k<1)requestAnimationFrame(step) }; requestAnimationFrame(step) }
 
 /* ---------- data helpers ---------- */
 const days=()=>AN?AN.days:[];
@@ -692,7 +705,7 @@ function drawChart(){
     <rect x="${P.l}" y="0" width="${iw}" height="${H}" fill="transparent" id="hit" style="cursor:crosshair"/></svg>`);
   const svg=box.querySelector("svg"), tip=$("#tip");
   const ln=svg.querySelector(".ln"), ar=svg.querySelector(".area"), L=ln.getTotalLength();
-  ln.style.strokeDasharray=L; ln.style.strokeDashoffset=L; ar.style.opacity=0;
+  if(!window._quiet){ ln.style.strokeDasharray=L; ln.style.strokeDashoffset=L; ar.style.opacity=0; }
   requestAnimationFrame(()=>{ ln.style.transition="stroke-dashoffset 1.2s cubic-bezier(.22,.8,.24,1)"; ar.style.transition="opacity 1s ease .3s"; ln.style.strokeDashoffset=0; ar.style.opacity=1; });
   const _unused=0, xh=svg.querySelector("#xh"), dot=svg.querySelector("#dot");
   const move=e=>{ const r=svg.getBoundingClientRect(), x=(e.touches?e.touches[0].clientX:e.clientX)-r.left;
@@ -831,7 +844,7 @@ function summary(n,m){ const s=seriesFor(n,m), f=ufmt(m.unit);
 
 function taskRow(t,n,showProj){ const p=PRI[t.pri]; return `<div class="task ${t.done?"done":""}" data-tid="${t.id}" data-pid="${n.id}">
   <button class="ck" title="${t.done?"Mark not done":"Mark done"}"><svg viewBox="0 0 24 24"><use href="#i-check"/></svg></button>
-  <div class="tx"><b>${esc(t.text)}</b>${showProj?`<span>${esc(n.title)}</span>`:""}${t.due?`<span class="${!t.done&&t.due<Date.now()?"late":""}">Due ${new Date(t.due).toLocaleDateString("en-US",{month:"short",day:"numeric"})}</span>`:""}</div>
+  <div class="tx"><b>${esc(t.text)}</b>${t.code?`<code class="tc" data-code="${t.code}" title="Put 'Done ${t.code}' in a commit message to close this automatically. Tap to copy.">${t.code}</code>`:""}${showProj?`<span>${esc(n.title)}</span>`:""}${t.done&&t.doneBy&&t.doneBy.src==="commit"?`<span class="autodone">Closed by commit ${esc(t.doneBy.ref)}${t.doneBy.repo?" in "+esc(t.doneBy.repo):""}</span>`:""}${t.due?`<span class="${!t.done&&t.due<Date.now()?"late":""}">Due ${new Date(t.due).toLocaleDateString("en-US",{month:"short",day:"numeric"})}</span>`:""}</div>
   <button class="pri" title="Change priority" style="color:${p[1]};border-color:${p[1]}44;background:${p[1]}14">${p[0]}</button>
   ${showProj?"":`<button class="del" title="Remove"><svg viewBox="0 0 24 24"><use href="#i-x"/></svg></button>`}</div>` }
 async function saveTasks(n){ const j=await (await api("/api/brain/node/tasks",{method:"POST",body:JSON.stringify({id:n.id,tasks:n.tasks||[]})})).json().catch(()=>({})); if(j.ok) n.tasks=j.tasks; else toast(j.error||"Could not save"); return j.ok }
@@ -839,6 +852,7 @@ function bindTasks(root,after){ root.querySelectorAll(".task").forEach(el=>{ con
   el.querySelector(".ck").onclick=async e=>{ e.stopPropagation(); t.done=!t.done; t.doneAt=t.done?Date.now():0; el.classList.toggle("done",t.done); if(t.done) el.classList.add("pop"); await saveTasks(n); setTimeout(()=>{ renderProjects(); after&&after() },t.done?420:0); if(t.done) toast("Done: "+t.text.slice(0,40)) };
   el.querySelector(".pri").onclick=async e=>{ e.stopPropagation(); t.pri=t.pri%4+1; await saveTasks(n); renderProjects(); after&&after() };
   const d=el.querySelector(".del"); if(d) d.onclick=async e=>{ e.stopPropagation(); n.tasks=n.tasks.filter(x=>x!==t); await saveTasks(n); renderProjects(); after&&after() };
+  const tc=el.querySelector(".tc"); if(tc) tc.onclick=e=>{ e.stopPropagation(); navigator.clipboard&&navigator.clipboard.writeText("Done "+tc.dataset.code); toast("Copied: Done "+tc.dataset.code) };
   el.querySelector(".tx").onclick=()=>{ if(root.id!=="pTasks") openProject(n.id,"tasks") } }) }
 
 function renderProjects(){
@@ -859,15 +873,52 @@ function renderProjects(){
     <div class="rg"><i style="background:${r[1]};box-shadow:0 0 8px ${r[1]}"></i>${r[0]}<span style="flex:1"></span><span class="badge ${st[1]}">${st[0]}</span></div>
     <b>${esc(n.title)}</b><p>${esc(n.desc||"No description yet.")}</p>
     ${m0?`<div class="pm"><span>${esc(m0.name)}</span><b>${sm.val}</b>${sm.dl?`<span class="delta ${sm.dl.c}">${sm.dl.t}</span>`:`<span style="color:var(--dim);font-size:11px">${m0.auto?"auto":"no data yet"}</span>`}</div>`:""}
-    <div class="nx">${top?`<em style="color:${PRI[top.pri][1]}">${PRI[top.pri][0]}</em>${esc(top.text)}`:n.next?`<em>Next</em>${esc(n.next)}`:`<span style="color:var(--dim)">No open tasks</span>`}</div>
+    <div class="nx">${top?`<em style="color:${PRI[top.pri][1]}">${PRI[top.pri][0]}</em>${esc(top.text)}`:tt?`<em>All done</em>Every task here is checked off`:n.next?`<em>Next</em>${esc(n.next)}`:`<span style="color:var(--dim)">No open tasks</span>`}</div>
     ${tt?`<div class="tp"><div class="bar"><i data-w="${dn/tt*100}"></i></div><span>${dn}/${tt}</span></div>`:""}</div>` }).join("")||`<div class="empty">No projects match.</div>`;
   $$("#pGrid [data-proj]").forEach(el=>el.onclick=()=>openProject(el.dataset.proj));
   const areas={}; plans.forEach(p=>{ const a=areas[p.area]||(areas[p.area]={t:0,d:0,b:0}); a.t++; if(p.status==="done")a.d++; if(p.status==="building")a.b++ });
   $("#areaProg").innerHTML=Object.entries(areas).sort((a,b)=>b[1].t-a[1].t).map(([k,a])=>`<div class="arow"><div class="h">${esc(k)}<span>${a.d}/${a.t}${a.b?" · "+a.b+" active":""}</span></div><div class="hb"><div class="r" style="grid-template-columns:1fr"><div class="t"><i data-w="${a.d/a.t*100}"></i></div></div></div></div>`).join("")||`<div class="empty">No roadmap yet.</div>`;
   $("#nextList").innerHTML=AT.map(x=>taskRow(x.t,x.n,true)).join("")||`<div class="empty" style="padding:16px 0">No open tasks. Open a project to add some.</div>`;
   bindTasks($("#nextList"));
+  const AL=BR.autoLog||[];
+  $("#autoFeed").innerHTML=AL.slice(0,6).map(a=>`<div class="fi"><i><svg viewBox="0 0 24 24"><use href="#i-check"/></svg></i><div><b>${esc(a.text)}</b><span>${esc(a.project)} · ${esc(a.repo||"commit")} ${esc(a.ref||"")} · ${when(a.t)}</span></div></div>`).join("")||`<div class="empty" style="padding:12px 0;font-size:12.5px">Nothing yet. Put "Done" plus a task code in a commit message and it shows up here.</div>`;
   animateBars();
 }
+$("#autoBtn").onclick=async()=>{
+  let a={}; try{ a=await (await api("/api/brain/automation")).json() }catch{}
+  const url=location.origin+(a.hookPath||"/api/nexus/github"), repos=["PULSE","quotedesk","arcanum-andrew-kit"];
+  drawer(`<div class="dh"><div class="av"><svg style="width:20px;height:20px;stroke:#02140a;fill:none;stroke-width:2.2"><use href="#i-bolt"/></svg></div><div><b>Auto-complete</b><span>Tasks close when the work ships</span></div><button class="iconbtn x" onclick="closeDrawer()"><svg><use href="#i-x"/></svg></button></div>
+   <div class="db">
+    <div class="sec-t">How it works</div>
+    <p style="font-size:13px;color:#cfe9da;margin-bottom:18px">Every task has a code like <code class="tc">T4F2A</code>. When a commit message says <b>Done T4F2A</b> (or closes, fixed, finished), that task checks itself off and drops out of your priorities. Tap any code to copy it.</p>
+    <div class="sec-t">This app (meridian-OS)</div>
+    <p style="font-size:13px;color:#cfe9da;margin-bottom:18px">Already on. Every time Railway deploys, Nexus reads the commit message and closes the tasks it names.${a.deployed&&a.deployed.sha?` Running commit <code class="tc">${esc(a.deployed.sha)}</code>.`:""}</p>
+    <div class="sec-t">Your other repos (one time, about a minute each)</div>
+    <ol class="steps"><li>Open the repo's webhook page: ${repos.map(r=>`<a style="color:var(--g)" target="_blank" rel="noopener" href="https://github.com/mattyouhanna-ops/${r}/settings/hooks/new">${r}</a>`).join(", ")}</li>
+    <li>Payload URL:</li></ol>
+    <div class="copyrow"><input readonly value="${esc(url)}" id="cpUrl"><button class="btn sm" data-cp="cpUrl">Copy</button></div>
+    <ol class="steps" start="3" style="counter-reset:s 2"><li>Content type: <b>application/json</b></li><li>Secret:</li></ol>
+    <div class="copyrow"><input readonly value="${esc(a.secret||"")}" id="cpSec" type="password"><button class="btn sm" data-cp="cpSec">Copy</button></div>
+    <ol class="steps" style="counter-reset:s 4"><li>Leave "Just the push event" selected, then Add webhook. GitHub sends a test ping and shows a green check.</li></ol>
+    <div class="sec-t" style="margin-top:8px">Recently closed</div><div class="feed">${(BR.autoLog||[]).slice(0,10).map(x=>`<div class="fi"><i><svg viewBox="0 0 24 24"><use href="#i-check"/></svg></i><div><b>${esc(x.text)}</b><span>${esc(x.msg||"")} · ${when(x.t)}</span></div></div>`).join("")||`<div class="empty" style="padding:12px 0">Nothing closed yet.</div>`}</div>
+   </div>`);
+  $$("#drawer [data-cp]").forEach(b=>b.onclick=()=>{ const v=$("#"+b.dataset.cp).value; navigator.clipboard&&navigator.clipboard.writeText(v); toast("Copied") });
+};
+
+/* live refresh: picks up tasks closed by commits, new leads, etc. */
+setInterval(async()=>{
+  if(document.hidden||!HUB||$("#drawer").classList.contains("on")) return;
+  try{
+    const [h,a,b]=await Promise.all([api("/api/hub"),api("/api/hub/analytics"),api("/api/brain")]);
+    if(!h.ok||!a.ok||!b.ok) return;
+    const nb=await b.json(), before=(BR.autoLog||[]).length?BR.autoLog[0].t:0;
+    HUB=await h.json(); AN=await a.json(); BR=nb;
+    const fresh=(BR.autoLog||[]).filter(x=>x.t>before&&before); 
+    window._quiet=true; renderAll(); window._quiet=false;
+    $("#liveTxt").textContent="Synced "+new Date().toLocaleTimeString([], {hour:"numeric",minute:"2-digit"});
+    if(fresh.length) toast(fresh.length===1?"Done automatically: "+fresh[0].text.slice(0,40):fresh.length+" tasks closed by commits");
+  }catch{}
+},60000);
 $("#pSearch").oninput=renderProjects;
 $("#newProj").onclick=()=>openProject(null);
 
