@@ -2066,6 +2066,7 @@ function importFeeds() {
   }
   n.log.sort((a, c) => c.t - a.t); n.log = n.log.slice(0, 3000);
   n.feed = { src: str(feed.source, 30), account: str(feed.account, 60), updated: str(feed.updated, 20), note: str(feed.note, 160) };
+  if (feed.review && typeof feed.review === "object") n.review = feed.review; else delete n.review;
   save();
 }
 try { importFeeds(); } catch (e) { console.log("Feed import skipped:", e.message); }

@@ -278,6 +278,17 @@ select.sel:focus{outline:none;border-color:var(--line2)}
 .steps{counter-reset:s;margin:0;padding:0;list-style:none}.steps li{counter-increment:s;position:relative;padding:0 0 14px 34px;font-size:13px;color:#cfe9da}
 .steps li::before{content:counter(s);position:absolute;left:0;top:-1px;width:22px;height:22px;border-radius:7px;background:rgba(61,255,154,.12);color:var(--g);font:700 11px/22px var(--mono);text-align:center}
 
+.rstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.rstats div{padding:11px 12px;border-radius:11px;background:rgba(0,0,0,.25);border:1px solid var(--line)}
+.rstats b{display:block;font:700 17px/1 var(--mono)}.rstats span{display:block;color:var(--muted);font-size:10.5px;margin-top:6px;line-height:1.3}
+.rl{margin:0;padding:0;list-style:none}.rl li{position:relative;padding:9px 0 9px 20px;border-top:1px solid var(--line);font-size:12.8px;line-height:1.5;color:#cfe9da}
+.rl li:first-child{border-top:0}.rl li::before{content:"";position:absolute;left:2px;top:16px;width:8px;height:8px;border-radius:50%}
+.rl.bad li::before{background:var(--bad);box-shadow:0 0 8px var(--bad)}.rl.good li::before{background:var(--g);box-shadow:0 0 8px var(--g)}
+.rposts>div{display:grid;grid-template-columns:1fr 54px 44px 40px;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:12px;align-items:center}
+.rposts>div span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#cfe9da}.rposts b{font:600 11.5px var(--mono);text-align:right}
+.rposts .rh{border-top:0;color:var(--dim);font:700 10px/1 var(--sans);letter-spacing:1px;text-transform:uppercase}.rposts .rh span{color:var(--dim)}.rposts .rh span:not(:first-child){text-align:right}
+@media (max-width:560px){.rstats{grid-template-columns:1fr 1fr}}
+
 /* brain */
 .brainwrap{position:relative;height:calc(100vh - 150px);min-height:520px;border-radius:var(--r);overflow:hidden;border:1px solid var(--line2);box-shadow:0 0 60px -20px rgba(61,255,154,.35)}
 .brainwrap iframe{width:100%;height:100%;border:0;display:block;background:#030806}
@@ -964,11 +975,26 @@ function paintTasks(n){
     (n.tasks=n.tasks||[]).push({id:"",text,pri:+$("#tPri").value,done:false,due,createdAt:Date.now()}); if(await saveTasks(n)){ renderProjects(); paintTasks(n); $("#tText").focus() } };
   $("#tText").onkeydown=e=>{ if(e.key==="Enter") add() }; setTimeout(()=>$("#tText")&&$("#tText").focus(),350);
 }
+function reviewHTML(r){
+  const top=[...(r.posts||[])].sort((a,b)=>b.views-a.views);
+  return `<div class="review">
+    <div class="sec-t" style="margin-top:22px">30-day review · ${esc(r.period)}</div>
+    <div class="rstats">${(r.stats||[]).map(([k,v])=>`<div><b>${esc(v)}</b><span>${esc(k)}</span></div>`).join("")}</div>
+    <div class="sec-t" style="margin-top:18px">What's going wrong</div>
+    <ul class="rl bad">${(r.wrong||[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
+    <div class="sec-t" style="margin-top:18px">What to do better</div>
+    <ul class="rl good">${(r.better||[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
+    <details class="donebox"><summary>Every post, by views · ${top.length}</summary>
+      <div class="rposts"><div class="rh"><span>Post</span><span>Views</span><span>Likes</span><span>Cmts</span></div>${top.map(p=>`<div><span title="${esc(p.d)}">${esc(p.t)}</span><b>${fmt(p.views)}</b><b>${fmt(p.likes)}</b><b>${fmt(p.comments)}</b></div>`).join("")}</div></details>
+    ${r.note?`<p style="color:var(--dim);font-size:11.5px;margin-top:10px">${esc(r.note)} Reviewed ${esc(r.reviewed||"")}.</p>`:""}
+  </div>`;
+}
 function paintAnalytics(n){
   const ms=metricsFor(n); if(!PMET||!ms.some(m=>m.id===PMET)) PMET=ms[0]&&ms[0].id; const m=ms.find(x=>x.id===PMET);
   const manual=(n.metrics||[]).filter(x=>!x.src), log=[...(n.log||[])].filter(e=>!e.src).sort((a,b)=>b.t-a.t).slice(0,12);
   $("#dBody").innerHTML=(ms.length?`<div class="mgrid">${ms.map(x=>{ const s=summary(n,x); return `<button class="mt ${x.id===PMET?"on":""}" data-m="${x.id}"><span>${esc(x.name)}${x.auto||x.src?' <i class="auto">auto</i>':""}</span><b>${s.val}</b><small>${s.dl?`<span class="delta ${s.dl.c}">${s.dl.t}</span> `:""}${s.sub}</small></button>` }).join("")}</div>
      <div class="sec-t" style="margin-top:18px">${esc(m.name)} · last 90 days</div><div class="mchart" id="mChart"></div>${n.feed?`<p style="color:var(--dim);font-size:11.5px;margin-top:8px">Synced from ${esc(n.feed.src)}${n.feed.account?" ("+esc(n.feed.account)+")":""}, updated ${esc(n.feed.updated)}. ${esc(n.feed.note||"")}</p>`:""}`:`<div class="empty" style="padding:18px 0">No metrics yet. Add what you want to track below.</div>`)+
+   (n.review?reviewHTML(n.review):"")+
    (manual.length?`<div class="sec-t" style="margin-top:20px">Log a number</div>
      <div class="addt"><select class="sel" id="lM">${manual.map(x=>`<option value="${x.id}" ${x.id===PMET?"selected":""}>${esc(x.name)}${x.unit==="$"?" ($)":x.unit==="%"?" (%)":""}</option>`).join("")}</select><input id="lV" type="number" step="any" placeholder="Value" inputmode="decimal"><input id="lD" type="date" class="sel" value="${new Date().toISOString().slice(0,10)}"></div>
      <button class="btn pri sm" id="lAdd" style="margin-top:10px">Save entry</button>
