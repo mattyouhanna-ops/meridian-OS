@@ -326,6 +326,14 @@ function brainData() {
       add("Step 6: Tell Claude 'push it' to make the redesign and tour live", 2);
       add("Step 7: After it deploys, make a test signup and check the tour shows once, then delete the test account", 2);
       add("Step 8: Open your own dashboard and check the tour does NOT pop up for you", 3);
+      add("Push 1: Open Codemagic and check if build 14 is green. If it's red, send Claude a screenshot", 1);
+      add("Push 2: App Store Connect > TestFlight > build 14: answer export compliance with 'None of the algorithms' and add it to the Me group", 1);
+      add("Push 3: On your iPhone, open TestFlight, update Ingenium One to build 14, open it, and allow notifications", 1);
+      add("Push 4: In the app go to Settings > Security > Notifications, tap 'Send a test notification', and send Claude a screenshot of what it says", 1);
+      add("Wallet 1: Apple Developer > Certificates, IDs & Profiles > Identifiers > + > Pass Type IDs. Description Ingenium One Card, ID pass.com.ingeniumone.card", 2);
+      add("Wallet 2: Ask Claude for the certificate request file, then make a Pass Type ID Certificate with it and download the .cer into Downloads", 2);
+      add("Wallet 3: Tell Claude it's downloaded. Claude gives you the Railway values to paste (Claude never sees them in chat)", 2);
+      add("Wallet 4: Claude builds Add to Apple Wallet. Tap it on your iPhone card and check the pass looks right", 2);
       n.next = "Gold redesign, then the first-time guided tour";
       n.updatedAt = Date.now();
     }
