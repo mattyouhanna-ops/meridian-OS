@@ -1599,6 +1599,195 @@ function nexusAnalytics() {
   };
 }
 
+// ---------- Nexus extras: media, live chat, marketing calendar, reviews, settings ----------
+// All of it lives in store.nexus (one place, easy to back up). Media files go to DATA_DIR/media.
+const MEDIA_DIR = path.join(process.env.DATA_DIR || path.join(process.cwd(), "data"), "media");
+try { fs.mkdirSync(MEDIA_DIR, { recursive: true }); } catch {}
+const NX_DEFAULTS = {
+  displayName: "", defaultRange: 30, defaultMetric: "views", refreshSec: 60, insights: true,
+  chatEnabled: true, publicName: "Ingenium One", chatGreeting: "Hey! Ask me anything and I'll get back to you here.",
+  chatAway: "Thanks, got it. I usually reply within a few hours.",
+  reviewsEnabled: true, reviewBusinesses: ["Meridian Life Group", "Ingenium One", "Arcanum Supply"],
+};
+function nx() {
+  const s = db(); s.nexus ||= {};
+  const n = s.nexus;
+  n.settings = { ...NX_DEFAULTS, ...(n.settings || {}) };
+  n.media ||= []; n.chats ||= []; n.events ||= []; n.reviews ||= [];
+  return n;
+}
+const nxId = (b = 6) => crypto.randomBytes(b).toString("hex");
+const cleanStr = (v, max) => String(v == null ? "" : v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").trim().slice(0, max);
+// tiny in-memory rate limiter for the public chat/review endpoints
+const _nxHits = new Map();
+function nxLimit(key, max, windowMs) {
+  const now = Date.now(); const arr = (_nxHits.get(key) || []).filter((t) => now - t < windowMs);
+  if (arr.length >= max) { _nxHits.set(key, arr); return false; }
+  arr.push(now); _nxHits.set(key, arr);
+  if (_nxHits.size > 5000) for (const [k, v] of _nxHits) if (!v.length || now - v[v.length - 1] > windowMs) _nxHits.delete(k);
+  return true;
+}
+const chatPublic = (c) => ({ id: c.id, status: c.status, name: c.name, messages: c.messages.map((m) => ({ from: m.from, text: m.text, t: m.t })) });
+const MEDIA_TYPES = /^(image\/(png|jpe?g|gif|webp|svg\+xml|heic)|video\/(mp4|quicktime|webm)|audio\/(mpeg|mp4|wav|x-m4a)|application\/pdf)$/;
+function sendMediaFile(req, res, m) {
+  const file = path.join(MEDIA_DIR, m.id);
+  let st; try { st = fs.statSync(file); } catch { return res.writeHead(404).end(); }
+  const type = m.type === "image/svg+xml" ? "text/plain" : m.type; // never run svg as a page
+  const range = String(req.headers.range || "").match(/^bytes=(\d*)-(\d*)$/);
+  if (range && (range[1] || range[2])) {
+    let start = range[1] ? parseInt(range[1], 10) : st.size - parseInt(range[2], 10);
+    let end = range[1] && range[2] ? parseInt(range[2], 10) : st.size - 1;
+    if (!(start >= 0) || start >= st.size) return res.writeHead(416, { "content-range": `bytes */${st.size}` }).end();
+    end = Math.min(end, st.size - 1);
+    res.writeHead(206, { "content-type": type, "content-length": end - start + 1, "content-range": `bytes ${start}-${end}/${st.size}`, "accept-ranges": "bytes", "cache-control": "private, max-age=3600", "x-content-type-options": "nosniff" });
+    return fs.createReadStream(file, { start, end }).pipe(res);
+  }
+  res.writeHead(200, { "content-type": type, "content-length": st.size, "accept-ranges": "bytes", "cache-control": "private, max-age=3600", "x-content-type-options": "nosniff",
+    "content-disposition": `inline; filename="${encodeURIComponent(m.name)}"` });
+  fs.createReadStream(file).pipe(res);
+}
+
+// Developer-only API (signed in to Nexus)
+async function handleNexus(sub, method, body, req) {
+  if (!devSession(req)) return { status: 401, data: { error: "Developer sign-in required." } };
+  if (method !== "GET" && !sameOrigin(req)) return { status: 403, data: { error: "Not allowed" } };
+  const n = nx();
+  if (sub === "state" && method === "GET") {
+    return { status: 200, data: {
+      settings: n.settings,
+      media: n.media.map(({ key, ...m }) => ({ ...m, share: `/m/${m.id}/${key}` })),
+      chats: n.chats, events: n.events, reviews: n.reviews,
+    } };
+  }
+  if (sub === "settings" && method === "POST") {
+    const s = body || {}; const cur = n.settings;
+    if ("displayName" in s) cur.displayName = cleanStr(s.displayName, 40);
+    if ([7, 30, 90].includes(Number(s.defaultRange))) cur.defaultRange = Number(s.defaultRange);
+    if (["views", "leads", "sold", "ap"].includes(s.defaultMetric)) cur.defaultMetric = s.defaultMetric;
+    if ([0, 30, 60, 300].includes(Number(s.refreshSec))) cur.refreshSec = Number(s.refreshSec);
+    for (const k of ["insights", "chatEnabled", "reviewsEnabled"]) if (k in s) cur[k] = !!s[k];
+    if ("publicName" in s) cur.publicName = cleanStr(s.publicName, 60) || NX_DEFAULTS.publicName;
+    if ("chatGreeting" in s) cur.chatGreeting = cleanStr(s.chatGreeting, 300);
+    if ("chatAway" in s) cur.chatAway = cleanStr(s.chatAway, 300);
+    if (Array.isArray(s.reviewBusinesses)) cur.reviewBusinesses = s.reviewBusinesses.map((x) => cleanStr(x, 60)).filter(Boolean).slice(0, 12);
+    save(); return { status: 200, data: { ok: true, settings: cur } };
+  }
+  // media (upload is handled in the router, it needs the raw body)
+  if (sub === "media/update" && method === "POST") {
+    const m = n.media.find((x) => x.id === body.id); if (!m) return { status: 404, data: { error: "Not found" } };
+    if ("name" in body) m.name = cleanStr(body.name, 120) || m.name;
+    if ("project" in body) m.project = cleanStr(body.project, 40);
+    if ("note" in body) m.note = cleanStr(body.note, 500);
+    if ("starred" in body) m.starred = !!body.starred;
+    save(); const { key, ...rest } = m; return { status: 200, data: { ok: true, media: { ...rest, share: `/m/${m.id}/${key}` } } };
+  }
+  if (sub === "media/delete" && method === "POST") {
+    const i = n.media.findIndex((x) => x.id === body.id); if (i < 0) return { status: 404, data: { error: "Not found" } };
+    const [m] = n.media.splice(i, 1); try { fs.unlinkSync(path.join(MEDIA_DIR, m.id)); } catch {}
+    save(); return { status: 200, data: { ok: true } };
+  }
+  // live chat
+  const chat = () => n.chats.find((c) => c.id === body.id);
+  if (sub === "chat/reply" && method === "POST") {
+    const c = chat(); if (!c) return { status: 404, data: { error: "Chat not found" } };
+    const text = cleanStr(body.text, 2000); if (!text) return { status: 400, data: { error: "Type a message" } };
+    c.messages.push({ id: nxId(4), from: "me", text, t: Date.now() }); c.updatedAt = Date.now(); c.unread = 0; c.status = "open";
+    save(); return { status: 200, data: { ok: true, chat: c } };
+  }
+  if (sub === "chat/read" && method === "POST") { const c = chat(); if (c) { c.unread = 0; save(); } return { status: 200, data: { ok: true } }; }
+  if (sub === "chat/status" && method === "POST") {
+    const c = chat(); if (!c) return { status: 404, data: { error: "Chat not found" } };
+    c.status = body.status === "closed" ? "closed" : "open"; if (body.label !== undefined) c.label = cleanStr(body.label, 40);
+    save(); return { status: 200, data: { ok: true, chat: c } };
+  }
+  if (sub === "chat/delete" && method === "POST") { n.chats = n.chats.filter((c) => c.id !== body.id); save(); return { status: 200, data: { ok: true } }; }
+  // marketing calendar
+  if (sub === "event/save" && method === "POST") {
+    const e = body || {}; const date = String(e.date || "");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { status: 400, data: { error: "Pick a date" } };
+    const clean = {
+      title: cleanStr(e.title, 120) || "Untitled", date, time: /^\d{2}:\d{2}$/.test(e.time || "") ? e.time : "",
+      kind: ["post", "campaign", "email", "promo", "event", "other"].includes(e.kind) ? e.kind : "post",
+      channel: cleanStr(e.channel, 40), project: cleanStr(e.project, 40), notes: cleanStr(e.notes, 1000),
+      status: ["planned", "ready", "done", "skipped"].includes(e.status) ? e.status : "planned",
+    };
+    let ev = e.id && n.events.find((x) => x.id === e.id);
+    if (ev) Object.assign(ev, clean, { updatedAt: Date.now() });
+    else { ev = { id: nxId(5), ...clean, createdAt: Date.now() }; n.events.push(ev); }
+    n.events = n.events.slice(-2000); save(); return { status: 200, data: { ok: true, event: ev } };
+  }
+  if (sub === "event/delete" && method === "POST") { n.events = n.events.filter((x) => x.id !== body.id); save(); return { status: 200, data: { ok: true } }; }
+  // reviews and testimonials
+  if (sub === "review/save" && method === "POST") {
+    const r = body || {}; let rv = r.id && n.reviews.find((x) => x.id === r.id);
+    const fields = {};
+    if ("name" in r || !rv) fields.name = cleanStr(r.name, 80) || "Anonymous";
+    if ("text" in r || !rv) fields.text = cleanStr(r.text, 3000);
+    if ("rating" in r || !rv) fields.rating = Math.min(5, Math.max(1, Math.round(Number(r.rating) || 5)));
+    if ("business" in r || !rv) fields.business = cleanStr(r.business, 60);
+    if ("source" in r || !rv) fields.source = cleanStr(r.source, 40) || "Added by you";
+    if ("status" in r) fields.status = ["pending", "approved", "hidden"].includes(r.status) ? r.status : "pending";
+    if ("featured" in r) fields.featured = !!r.featured;
+    if (rv) Object.assign(rv, fields); else { rv = { id: nxId(5), status: "approved", featured: false, consent: true, t: Date.now(), ...fields }; n.reviews.unshift(rv); }
+    if (rv.featured && rv.status !== "approved") rv.featured = false;
+    save(); return { status: 200, data: { ok: true, review: rv } };
+  }
+  if (sub === "review/delete" && method === "POST") { n.reviews = n.reviews.filter((x) => x.id !== body.id); save(); return { status: 200, data: { ok: true } }; }
+  return { status: 404, data: { error: "Unknown" } };
+}
+
+// Public API: the /talk chat page and the /review form. No sign-in, rate limited.
+async function handlePublicNexus(p, method, body, req, res) {
+  const n = nx(); const ip = _clientIp(req);
+  if (p === "/api/public/info" && method === "GET") {
+    return sendJSON(res, 200, { name: n.settings.publicName, chat: n.settings.chatEnabled, greeting: n.settings.chatGreeting, reviews: n.settings.reviewsEnabled, businesses: n.settings.reviewBusinesses });
+  }
+  if (p === "/api/public/chat/start" && method === "POST") {
+    if (!n.settings.chatEnabled) return sendJSON(res, 403, { error: "Chat is off right now." });
+    if (body.hp) return sendJSON(res, 200, { ok: true, id: "x", token: "x" });
+    if (!nxLimit("start:" + ip, 5, 3600e3)) return sendJSON(res, 429, { error: "Too many chats. Try again later." });
+    const text = cleanStr(body.text, 2000); const name = cleanStr(body.name, 60);
+    if (!name || !text) return sendJSON(res, 400, { error: "Add your name and a message." });
+    const c = { id: nxId(6), token: nxId(16), name, contact: cleanStr(body.contact, 120), status: "open", unread: 1, label: "",
+      page: cleanStr(body.page, 200), createdAt: Date.now(), updatedAt: Date.now(),
+      messages: [{ id: nxId(4), from: "them", text, t: Date.now() }, { id: nxId(4), from: "auto", text: n.settings.chatAway, t: Date.now() + 1 }] };
+    n.chats.unshift(c); n.chats = n.chats.slice(0, 500); save();
+    return sendJSON(res, 200, { ok: true, id: c.id, token: c.token, chat: chatPublic(c) });
+  }
+  const cm = p.match(/^\/api\/public\/chat\/([a-f0-9]{12})(\/send)?$/);
+  if (cm) {
+    const c = n.chats.find((x) => x.id === cm[1]);
+    const tok = String(body.token || new URL(req.url, "http://x").searchParams.get("token") || "");
+    if (!c || !tok || tok.length !== c.token.length || !crypto.timingSafeEqual(Buffer.from(tok), Buffer.from(c.token))) return sendJSON(res, 404, { error: "Chat not found" });
+    if (!cm[2] && method === "GET") return sendJSON(res, 200, chatPublic(c));
+    if (cm[2] && method === "POST") {
+      if (!nxLimit("msg:" + ip, 30, 600e3)) return sendJSON(res, 429, { error: "Slow down a little." });
+      const text = cleanStr(body.text, 2000); if (!text) return sendJSON(res, 400, { error: "Type a message" });
+      c.messages.push({ id: nxId(4), from: "them", text, t: Date.now() }); c.messages = c.messages.slice(-400);
+      c.unread = (c.unread || 0) + 1; c.status = "open"; c.updatedAt = Date.now(); save();
+      return sendJSON(res, 200, chatPublic(c));
+    }
+  }
+  if (p === "/api/public/review" && method === "POST") {
+    if (!n.settings.reviewsEnabled) return sendJSON(res, 403, { error: "Reviews are closed right now." });
+    if (body.hp) return sendJSON(res, 200, { ok: true });
+    if (!nxLimit("review:" + ip, 3, 3600e3)) return sendJSON(res, 429, { error: "Thanks, we already got your review." });
+    const text = cleanStr(body.text, 3000); const name = cleanStr(body.name, 80);
+    if (!name || text.length < 3) return sendJSON(res, 400, { error: "Add your name and a few words." });
+    const business = n.settings.reviewBusinesses.includes(body.business) ? body.business : "";
+    n.reviews.unshift({ id: nxId(5), name, text, rating: Math.min(5, Math.max(1, Math.round(Number(body.rating) || 5))), business,
+      source: "Review form", consent: !!body.consent, status: "pending", featured: false, t: Date.now() });
+    n.reviews = n.reviews.slice(0, 2000); save();
+    return sendJSON(res, 200, { ok: true });
+  }
+  if (p === "/api/public/reviews" && method === "GET") {
+    const list = n.reviews.filter((r) => r.status === "approved" && r.featured && r.consent !== false)
+      .map((r) => ({ name: r.name, text: r.text, rating: r.rating, business: r.business, t: r.t }));
+    return sendJSON(res, 200, { reviews: list });
+  }
+  return sendJSON(res, 404, { error: "Not found" });
+}
+
 async function handleHub(sub, method, body, req) {
   if (!devSession(req)) return { status: 401, data: { error: "Please sign in." } };
   if (method !== "GET" && !sameOrigin(req)) return { status: 403, data: { error: "Not allowed" } };
@@ -1965,6 +2154,47 @@ const server = http.createServer(async (req, res) => {
       const r = await handleOwner(sub, method, body, req);
       return sendJSON(res, r.status, r.data, r.cookie ? { "set-cookie": r.cookie } : {});
     }
+    // Nexus extras (signed-in) + their public pages/API
+    if (p === "/api/nexus/media/upload" && method === "POST") {
+      if (!devSession(req)) return sendJSON(res, 401, { error: "Developer sign-in required." });
+      if (!sameOrigin(req)) return sendJSON(res, 403, { error: "Not allowed" });
+      const type = String(req.headers["content-type"] || "").split(";")[0].trim().toLowerCase();
+      if (!MEDIA_TYPES.test(type)) return sendJSON(res, 415, { error: "That file type isn't supported. Use images, video (mp4, mov, webm), audio or PDF." });
+      let buf; try { buf = await readRawBody(req, 200e6); } catch { return sendJSON(res, 413, { error: "Too large. Max 200 MB per file." }); }
+      if (!buf.length) return sendJSON(res, 400, { error: "Empty file" });
+      const n = nx(); const id = nxId(8);
+      let name = "file"; try { name = decodeURIComponent(String(req.headers["x-file-name"] || "file")); } catch {}
+      fs.writeFileSync(path.join(MEDIA_DIR, id), buf);
+      let project = ""; try { project = decodeURIComponent(String(req.headers["x-project"] || "")); } catch {}
+      const m = { id, key: nxId(12), name: cleanStr(name, 120) || "file", type, size: buf.length, project: cleanStr(project, 40), note: "", starred: false, createdAt: Date.now() };
+      n.media.unshift(m); save();
+      const { key, ...rest } = m;
+      return sendJSON(res, 200, { ok: true, media: { ...rest, share: `/m/${m.id}/${key}` } });
+    }
+    const mf = p.match(/^\/api\/nexus\/media\/file\/([a-f0-9]{16})$/);
+    if (mf && method === "GET") {
+      if (!devSession(req)) return res.writeHead(401).end();
+      const m = nx().media.find((x) => x.id === mf[1]); if (!m) return res.writeHead(404).end();
+      return sendMediaFile(req, res, m);
+    }
+    const ms = p.match(/^\/m\/([a-f0-9]{16})\/([a-f0-9]{24})$/);
+    if (ms && method === "GET") {
+      const m = nx().media.find((x) => x.id === ms[1]);
+      if (!m || m.key.length !== ms[2].length || !crypto.timingSafeEqual(Buffer.from(m.key), Buffer.from(ms[2]))) return res.writeHead(404).end();
+      return sendMediaFile(req, res, m);
+    }
+    if (p.startsWith("/api/nexus/") && p !== "/api/nexus/github") {
+      const sub = p.slice("/api/nexus/".length);
+      const body = (method === "GET") ? {} : await readBody(req);
+      const r = await handleNexus(sub, method, body, req);
+      return sendJSON(res, r.status, r.data);
+    }
+    if (p.startsWith("/api/public/")) {
+      const body = (method === "GET") ? {} : await readBody(req, 64e3);
+      return handlePublicNexus(p, method, body, req, res);
+    }
+    if (p === "/talk") return serveStatic(res, path.join(PUB, "talk.html"), "no-cache");
+    if (p === "/review" || p === "/reviews") return serveStatic(res, path.join(PUB, "review.html"), "no-cache");
     if (p === "/api/hub" || p.startsWith("/api/hub/")) {
       const sub = p === "/api/hub" ? "" : p.slice("/api/hub/".length);
       const body = (method === "GET") ? {} : await readBody(req);

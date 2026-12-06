@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leave a review</title><meta name="theme-color" content="#030806">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#030806;--g:#3dff9a;--g2:#12c46a;--line:rgba(61,255,154,.14);--text:#e9fff2;--muted:#86a294}
+[hidden]{display:none!important}*{box-sizing:border-box;margin:0}body{min-height:100vh;background:radial-gradient(700px 400px at 50% -10%,rgba(61,255,154,.12),transparent 70%),var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,sans-serif;display:flex;justify-content:center;padding:28px 16px}
+.box{width:100%;max-width:520px}h1{font-size:24px;margin:10px 0 6px}p.s{color:var(--muted);margin-bottom:22px}
+label{display:block;font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin:16px 0 7px}
+input,textarea,select{width:100%;background:#06120c;border:1px solid var(--line);color:var(--text);font:15px Inter,sans-serif;padding:13px 14px;border-radius:13px;outline:none}
+input:focus,textarea:focus,select:focus{border-color:var(--g)}textarea{min-height:120px;resize:vertical}
+.stars{display:flex;gap:6px}.stars button{all:unset;cursor:pointer;font-size:34px;line-height:1;color:#1c3326;transition:transform .15s,color .15s}
+.stars button.on{color:var(--g);text-shadow:0 0 14px rgba(61,255,154,.6)}.stars button:hover{transform:scale(1.15)}
+.ck{display:flex;gap:10px;align-items:flex-start;margin-top:16px;color:var(--muted);font-size:13.5px;text-transform:none;letter-spacing:0;font-weight:500}.ck input{width:18px;height:18px;margin-top:2px;accent-color:#3dff9a}
+.go{margin-top:22px;width:100%;border:0;cursor:pointer;background:linear-gradient(135deg,var(--g),var(--g2));color:#02140a;font:800 15px Inter,sans-serif;padding:15px;border-radius:14px}
+.err{color:#ff8a8a;font-size:13px;min-height:18px;margin-top:10px}.hp{position:absolute;left:-9999px}
+.done{text-align:center;padding:60px 10px}.done b{font-size:22px;display:block;margin-bottom:8px}
+</style></head><body><div class="box" id="box">
+<h1 id="h">Leave a review</h1><p class="s">It takes a minute and it really helps. Thank you.</p>
+<label>Your rating</label><div class="stars" id="stars"></div>
+<label for="biz" id="bizL">Who is this for?</label><select id="biz"></select>
+<label for="nm">Your name</label><input id="nm" maxlength="80" autocomplete="name">
+<label for="tx">Your review</label><textarea id="tx" maxlength="3000" placeholder="What was it like working with us?"></textarea>
+<label class="ck"><input type="checkbox" id="ok" checked> It's okay to share this review publicly with my first name.</label>
+<input class="hp" id="hp" tabindex="-1" autocomplete="off">
+<button class="go" id="go">Send review</button><div class="err" id="err"></div>
+</div>
+<script>
+const $=s=>document.querySelector(s); let rating=5;
+function stars(){ $("#stars").innerHTML=[1,2,3,4,5].map(i=>`<button type="button" aria-label="${i} stars" class="${i<=rating?"on":""}" data-i="${i}">★</button>`).join(""); document.querySelectorAll("#stars button").forEach(b=>b.onclick=()=>{rating=+b.dataset.i;stars()}) }
+stars();
+fetch("/api/public/info").then(r=>r.json()).then(i=>{ if(i.name) $("#h").textContent="Leave a review for "+i.name;
+  if(i.reviews===false){ $("#box").innerHTML='<div class="done"><b>Reviews are closed right now.</b></div>'; return }
+  const b=i.businesses||[]; if(b.length<2){ $("#biz").hidden=true; $("#bizL").hidden=true } $("#biz").innerHTML=b.map(x=>`<option>${x.replace(/</g,"&lt;")}</option>`).join("");
+  const q=new URLSearchParams(location.search).get("for"); if(q&&b.includes(q)) $("#biz").value=q; }).catch(()=>{});
+$("#go").onclick=async()=>{ $("#err").textContent=""; $("#go").disabled=true;
+  try{ const r=await fetch("/api/public/review",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({rating,business:$("#biz").value,name:$("#nm").value,text:$("#tx").value,consent:$("#ok").checked,hp:$("#hp").value})});
+    const j=await r.json(); if(j.ok) $("#box").innerHTML='<div class="done"><b>Thank you!</b>Your review was sent.</div>'; else $("#err").textContent=j.error||"Could not send."
+  }catch{ $("#err").textContent="Could not reach the server." } finally{ const g=$("#go"); if(g) g.disabled=false } };
+</script></body></html>

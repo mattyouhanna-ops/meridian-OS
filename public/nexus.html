@@ -289,6 +289,91 @@ select.sel:focus{outline:none;border-color:var(--line2)}
 .rposts .rh{border-top:0;color:var(--dim);font:700 10px/1 var(--sans);letter-spacing:1px;text-transform:uppercase}.rposts .rh span{color:var(--dim)}.rposts .rh span:not(:first-child){text-align:right}
 @media (max-width:560px){.rstats{grid-template-columns:1fr 1fr}}
 
+/* insights box */
+.insight{position:relative;display:flex;align-items:center;gap:10px;height:40px;padding:0 12px;border-radius:12px;background:linear-gradient(135deg,rgba(61,255,154,.12),rgba(61,255,154,.03));border:1px solid var(--line2);cursor:pointer;max-width:330px;min-width:220px;transition:box-shadow .3s,border-color .3s}
+.insight:hover,.insight:focus{box-shadow:0 0 22px rgba(61,255,154,.22);border-color:var(--g);outline:none}
+.insight>svg{width:17px;height:17px;stroke:var(--g);fill:none;stroke-width:2;flex:none;animation:spin 8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.insight .iw{min-width:0;flex:1;overflow:hidden}.insight small{display:block;font:700 9px/1 var(--sans);letter-spacing:1.4px;text-transform:uppercase;color:var(--g);margin-bottom:3px}
+.insight .iw span{display:block;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .35s,transform .35s}
+.insight .iw span.out{opacity:0;transform:translateY(-6px)}
+.insight>b{font:700 10.5px/1 var(--mono);color:var(--muted);flex:none}
+.inspop{position:absolute;top:48px;right:0;width:360px;max-width:90vw;background:rgba(5,16,10,.97);border:1px solid var(--line2);border-radius:16px;padding:8px;box-shadow:0 20px 50px rgba(0,0,0,.6);opacity:0;pointer-events:none;transform:translateY(-6px);transition:all .25s var(--ease);z-index:30;cursor:default}
+.insight.open .inspop{opacity:1;pointer-events:auto;transform:none}
+.inspop a{display:flex;gap:10px;align-items:flex-start;padding:10px;border-radius:10px;font-size:12.8px;cursor:pointer;transition:background .2s}
+.inspop a:hover{background:rgba(61,255,154,.07)}.inspop a i{width:8px;height:8px;border-radius:50%;margin-top:5px;flex:none}
+/* chats */
+.chatwrap{display:grid;grid-template-columns:320px 1fr;padding:0;min-height:calc(100vh - 150px)}
+.clist{border-right:1px solid var(--line);padding:16px;display:flex;flex-direction:column}
+#chList{flex:1;overflow:auto;margin:0 -8px}
+.ci{display:flex;gap:11px;padding:11px 8px;border-radius:12px;cursor:pointer;transition:background .2s}
+.ci:hover{background:rgba(61,255,154,.05)}.ci.on{background:rgba(61,255,154,.1)}
+.ci .av{width:36px;height:36px;border-radius:11px;font-size:12px}
+.ci b{display:flex;justify-content:space-between;gap:6px;font-size:13.5px}.ci b small{color:var(--dim);font:500 11px var(--mono)}
+.ci span{display:block;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:210px}
+.ci .dot{width:9px;height:9px;border-radius:50%;background:var(--g);box-shadow:0 0 8px var(--g);flex:none;margin-top:14px}
+.sharebox{margin-top:12px;padding:12px;border-radius:12px;background:rgba(0,0,0,.25);border:1px solid var(--line)}
+.sharebox small{display:block;font:700 10px/1 var(--sans);letter-spacing:1.3px;text-transform:uppercase;color:var(--dim);margin-bottom:8px}.sharebox span{color:var(--dim);font-size:11.5px}
+.cpane{display:flex;flex-direction:column;min-width:0}
+.chd{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line)}
+.chd b{display:block}.chd span{color:var(--muted);font-size:12px}
+.msgs{flex:1;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:9px;max-height:calc(100vh - 290px)}
+.bub{max-width:72%;padding:10px 14px;border-radius:16px;font-size:13.8px;white-space:pre-wrap;word-wrap:break-word;animation:rise .3s var(--ease) both}
+.bub.them{align-self:flex-start;background:#0b1c13;border:1px solid var(--line);border-bottom-left-radius:5px}
+.bub.me{align-self:flex-end;background:linear-gradient(135deg,var(--g),var(--g2));color:#02140a;font-weight:500;border-bottom-right-radius:5px}
+.bub.auto{align-self:flex-end;background:transparent;border:1px dashed var(--line2);color:var(--muted);font-size:12.5px}
+.bub time{display:block;font-size:10.5px;opacity:.65;margin-top:3px}
+.compose{display:flex;gap:8px;padding:14px 16px;border-top:1px solid var(--line)}
+.compose textarea{flex:1;background:rgba(0,0,0,.35);border:1px solid var(--line);color:var(--text);font:13.5px var(--sans);padding:12px;border-radius:12px;outline:none;resize:none;min-height:46px;max-height:140px}
+.compose textarea:focus{border-color:var(--g)}
+.qr{display:flex;gap:6px;flex-wrap:wrap;padding:0 16px 10px}.qr button{all:unset;cursor:pointer;font-size:11.5px;padding:6px 10px;border-radius:99px;border:1px solid var(--line);color:var(--muted);transition:all .2s}.qr button:hover{border-color:var(--g);color:var(--text)}
+/* reviews */
+.rvgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
+.rv{padding:16px;border-radius:14px;background:rgba(0,0,0,.25);border:1px solid var(--line);display:flex;flex-direction:column;gap:10px;transition:all .3s var(--ease)}
+.rv:hover{border-color:var(--line2);transform:translateY(-2px)}
+.rv.feat{border-color:var(--g);box-shadow:0 0 0 1px var(--g) inset,0 0 24px -8px rgba(61,255,154,.5)}
+.stars{color:var(--g);letter-spacing:2px;font-size:15px;text-shadow:0 0 10px rgba(61,255,154,.45)}.stars s{text-decoration:none;color:#1f3a2a;text-shadow:none}
+.rv p{font-size:13.5px;line-height:1.55;color:#d7f3e3}
+.rv .who2{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted)}.rv .who2 b{color:var(--text);font-size:13px}
+.rv .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:10px;border-top:1px dashed var(--line)}
+/* calendar */
+.calgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.calgrid .dh2{font:700 10px/1 var(--sans);letter-spacing:1.3px;text-transform:uppercase;color:var(--dim);text-align:center;padding:4px 0 8px}
+.day{min-height:104px;border-radius:12px;background:rgba(0,0,0,.25);border:1px solid var(--line);padding:7px;cursor:pointer;transition:all .25s var(--ease);display:flex;flex-direction:column;gap:4px;overflow:hidden}
+.day:hover{border-color:var(--line2);background:rgba(61,255,154,.04)}
+.day.other{opacity:.35}.day.today{border-color:var(--g);box-shadow:0 0 0 1px var(--g) inset}
+.day .dn{font:700 12px var(--mono);color:var(--muted);display:flex;justify-content:space-between}.day.today .dn{color:var(--g)}
+.day .dn em{font-style:normal;font-size:10px;color:var(--g)}
+.chip{font-size:11px;line-height:1.25;padding:3px 6px;border-radius:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-left:3px solid;background:rgba(255,255,255,.04);cursor:pointer}
+.chip.done{opacity:.5;text-decoration:line-through}.chip.task{border-left-style:dotted}
+.callegend{display:flex;flex-wrap:wrap;gap:14px;margin-top:14px;font-size:11.5px;color:var(--muted)}.callegend span{display:flex;align-items:center;gap:6px}.callegend i{width:10px;height:10px;border-radius:3px}
+.ag{display:flex;gap:12px;padding:11px 0;border-top:1px solid var(--line);cursor:pointer}.ag:first-child{border-top:0}
+.ag .dt2{width:44px;text-align:center;flex:none}.ag .dt2 b{display:block;font:700 18px/1 var(--mono)}.ag .dt2 small{font:700 9.5px/1 var(--sans);letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
+.ag .tx2 b{display:block;font-size:13px}.ag .tx2 span{color:var(--muted);font-size:11.5px}
+/* media */
+.drop{display:flex;flex-direction:column;align-items:center;gap:6px;padding:28px;border:1.5px dashed var(--line2);border-radius:16px;cursor:pointer;text-align:center;transition:all .25s var(--ease)}
+.drop:hover,.drop.over{border-color:var(--g);background:rgba(61,255,154,.05);box-shadow:0 0 30px -10px rgba(61,255,154,.4)}
+.drop svg{width:26px;height:26px;stroke:var(--g);fill:none;stroke-width:2}.drop span{color:var(--muted);font-size:12.5px}
+.up{display:flex;align-items:center;gap:10px;font-size:12.5px;margin-top:10px}.up .bar{flex:1;height:6px;border-radius:4px;background:rgba(61,255,154,.08);overflow:hidden}.up .bar i{display:block;height:100%;width:0;background:var(--g);transition:width .2s}
+.mgrid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.mt2{position:relative;border-radius:14px;overflow:hidden;background:#06120c;border:1px solid var(--line);cursor:pointer;aspect-ratio:1;transition:all .3s var(--ease)}
+.mt2:hover{border-color:var(--g);transform:translateY(-3px);box-shadow:0 14px 30px -14px rgba(61,255,154,.5)}
+.mt2 img,.mt2 video{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s var(--ease)}.mt2:hover img,.mt2:hover video{transform:scale(1.05)}
+.mt2 .ph{width:100%;height:100%;display:grid;place-items:center;font:800 22px var(--mono);color:var(--g);letter-spacing:2px}
+.mt2 .cap{position:absolute;left:0;right:0;bottom:0;padding:24px 10px 8px;background:linear-gradient(transparent,rgba(0,0,0,.85));font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mt2 .tg{position:absolute;top:8px;left:8px;font:700 9.5px/1 var(--sans);letter-spacing:1px;text-transform:uppercase;padding:4px 6px;border-radius:6px;background:rgba(0,0,0,.6);color:var(--g)}
+.mt2 .st{position:absolute;top:6px;right:8px;color:var(--warn);font-size:15px}
+.pv{border-radius:14px;overflow:hidden;background:#000;margin-bottom:16px;display:grid;place-items:center;min-height:160px}
+.pv img,.pv video{max-width:100%;max-height:52vh;display:block}.pv audio{width:100%;margin:20px}
+/* settings */
+.setcard h3{font-size:15px;margin-bottom:4px}.setcard>p{color:var(--muted);font-size:12.5px;margin-bottom:16px}
+.srow{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 0;border-top:1px solid var(--line);font-size:13px}
+.srow:first-of-type{border-top:0}.srow small{display:block;color:var(--dim);font-size:11.5px;margin-top:2px}
+.srow input:not([type=checkbox]),.srow textarea{background:rgba(0,0,0,.35);border:1px solid var(--line);color:var(--text);font:13px var(--sans);padding:9px 11px;border-radius:10px;outline:none;width:240px;max-width:100%}
+.srow textarea{min-height:70px;resize:vertical}.srow input:focus,.srow textarea:focus{border-color:var(--g)}
+.srow.col{flex-direction:column;align-items:stretch}.srow.col textarea,.srow.col input{width:100%}
+@media (max-width:900px){.chatwrap{grid-template-columns:1fr}.chatwrap.sel .clist{display:none}.chatwrap:not(.sel) .cpane{display:none}.msgs{max-height:none;min-height:50vh}.insight{order:6;max-width:none;flex:1;min-width:0}.day{min-height:64px}.chip{font-size:0;padding:0;height:5px;border-left-width:0;border-radius:3px}}
+
 /* brain */
 .brainwrap{position:relative;height:calc(100vh - 150px);min-height:520px;border-radius:var(--r);overflow:hidden;border:1px solid var(--line2);box-shadow:0 0 60px -20px rgba(61,255,154,.35)}
 .brainwrap iframe{width:100%;height:100%;border:0;display:block;background:#030806}
@@ -356,7 +441,7 @@ select.sel:focus{outline:none;border-color:var(--line2)}
   .toolbar .search{width:100%}
   .brainwrap{height:calc(100vh - 190px)}
 }
-@media (max-width:560px){.g4{grid-template-columns:1fr 1fr;gap:10px}.kpi .n{font-size:22px}.kpi svg.spark{display:none}.card{padding:15px}.donut{flex-direction:column;align-items:stretch}.donut svg{margin:0 auto}#chart{height:240px}.hide-sm{display:none}}
+@media (max-width:560px){.calgrid{gap:3px}.day{padding:4px;min-height:52px}.g4{grid-template-columns:1fr 1fr;gap:10px}.kpi .n{font-size:22px}.kpi svg.spark{display:none}.card{padding:15px}.donut{flex-direction:column;align-items:stretch}.donut svg{margin:0 auto}#chart{height:240px}.hide-sm{display:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -373,6 +458,13 @@ select.sel:focus{outline:none;border-color:var(--line2)}
   <symbol id="i-brain" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.5"/><circle cx="5" cy="5" r="1.8"/><circle cx="19" cy="5" r="1.8"/><circle cx="5" cy="19" r="1.8"/><circle cx="19" cy="19" r="1.8"/><path d="M6.4 6.4l3.8 3.8M17.6 6.4l-3.8 3.8M6.4 17.6l3.8-3.8M17.6 17.6l-3.8-3.8"/></symbol>
   <symbol id="i-road" viewBox="0 0 24 24"><path d="M4 6h10M4 12h16M4 18h7"/><circle cx="18" cy="6" r="2"/><circle cx="15" cy="18" r="2"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></symbol>
+  <symbol id="i-media" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
   <symbol id="i-notes" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></symbol>
   <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
   <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></symbol>
@@ -393,11 +485,17 @@ select.sel:focus{outline:none;border-color:var(--line2)}
       <button data-v="revenue"><svg><use href="#i-rev"/></svg>Revenue</button>
       <button data-v="customers"><svg><use href="#i-users"/></svg>Customers<span class="ct" id="ctLeads">0</span></button>
       <button data-v="team"><svg><use href="#i-team"/></svg>Team<span class="ct" id="ctTeam">0</span></button>
+      <button data-v="chats"><svg><use href="#i-chat"/></svg>Live chats<span class="ct" id="ctChats">0</span></button>
+      <button data-v="reviews"><svg><use href="#i-star"/></svg>Reviews<span class="ct" id="ctReviews">0</span></button>
+      <div class="navsep">Marketing</div>
+      <button data-v="calendar"><svg><use href="#i-cal"/></svg>Calendar</button>
+      <button data-v="media"><svg><use href="#i-media"/></svg>Media</button>
       <div class="navsep">Build</div>
       <button data-v="projects"><svg><use href="#i-road"/></svg>Projects<span class="ct" id="ctProj">0</span></button>
       <button data-v="brain"><svg><use href="#i-brain"/></svg>The Brain</button>
       <button data-v="apps"><svg><use href="#i-apps"/></svg>Apps</button>
       <button data-v="roadmap"><svg><use href="#i-road"/></svg>Roadmap</button>
+      <button data-v="settings"><svg><use href="#i-gear"/></svg>Settings</button>
       <button data-go="/scan"><svg><use href="#i-notes"/></svg>Decipher notes<svg style="margin-left:auto;width:14px;height:14px"><use href="#i-ext"/></svg></button>
     </div>
     <div class="side-foot">
@@ -413,6 +511,8 @@ select.sel:focus{outline:none;border-color:var(--line2)}
       <div class="ttl"><h1 id="title">Good morning, <em>Mathew</em></h1><p id="sub">Everything you run, in one place.</p></div>
       <div class="sp"></div>
       <label class="search"><svg><use href="#i-search"/></svg><input id="gSearch" placeholder="Search people, leads, apps"><kbd>/</kbd></label>
+      <div class="insight" id="insight" title="Insights" tabindex="0"><svg><use href="#i-spark"/></svg><div class="iw"><small>Insight</small><span id="insText">Loading</span></div><b id="insCount"></b>
+        <div class="inspop" id="insPop"></div></div>
       <div class="live"><i></i><span id="liveTxt">Live</span></div>
       <button class="iconbtn" id="refresh" title="Refresh"><svg><use href="#i-refresh"/></svg></button>
     </div>
@@ -539,6 +639,74 @@ select.sel:focus{outline:none;border-color:var(--line2)}
       <div class="apps" id="apps"></div>
     </section>
 
+    <!-- LIVE CHATS -->
+    <section class="view" id="v-chats">
+      <div class="chatwrap card">
+        <div class="clist">
+          <div class="toolbar" style="margin-bottom:10px"><label class="search" style="width:100%"><svg><use href="#i-search"/></svg><input id="chSearch" placeholder="Search chats"></label></div>
+          <div class="seg" id="chSeg" style="margin-bottom:12px"><span class="pill"></span><button data-c="open" class="on">Open</button><button data-c="closed">Closed</button><button data-c="">All</button></div>
+          <div id="chList"></div>
+          <div class="sharebox"><small>Your chat link</small><div class="copyrow"><input readonly id="chLink"><button class="btn sm" data-copy="chLink">Copy</button></div><span>Put it on your card, bio or site. Messages land here live.</span></div>
+        </div>
+        <div class="cpane" id="chPane"></div>
+      </div>
+    </section>
+
+    <!-- REVIEWS -->
+    <section class="view" id="v-reviews">
+      <div class="grid g4" id="rvKpis"></div>
+      <div class="card" style="margin-top:16px">
+        <div class="toolbar">
+          <div class="seg" id="rvSeg"><span class="pill"></span><button data-r="" class="on">All</button><button data-r="pending">Waiting</button><button data-r="approved">Approved</button><button data-r="featured">Featured</button><button data-r="hidden">Hidden</button></div>
+          <select class="sel" id="rvBiz"></select>
+          <div style="flex:1"></div>
+          <button class="btn sm" data-copylink="/review">Copy review link</button>
+          <button class="btn pri sm" id="rvAdd"><svg style="width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2.4"><use href="#i-plus"/></svg>Add testimonial</button>
+        </div>
+        <div class="rvgrid" id="rvGrid"></div>
+      </div>
+    </section>
+
+    <!-- CALENDAR -->
+    <section class="view" id="v-calendar">
+      <div class="grid g3">
+        <div class="card">
+          <div class="ch"><button class="iconbtn" id="calPrev" aria-label="Previous month"><svg style="transform:rotate(-90deg)"><use href="#i-up"/></svg></button>
+            <h3 id="calTitle" style="font-size:18px;min-width:170px;text-align:center"></h3>
+            <button class="iconbtn" id="calNext" aria-label="Next month"><svg style="transform:rotate(90deg)"><use href="#i-up"/></svg></button>
+            <button class="btn sm" id="calToday">Today</button><div class="sp"></div>
+            <button class="btn pri sm" id="calAdd"><svg style="width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2.4"><use href="#i-plus"/></svg>Add to calendar</button></div>
+          <div class="calgrid" id="calGrid"></div>
+          <div class="callegend" id="calLegend"></div>
+        </div>
+        <div class="card">
+          <div class="ch"><div><h3>Coming up</h3><small>Next 14 days</small></div></div>
+          <div id="calAgenda"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MEDIA -->
+    <section class="view" id="v-media">
+      <div class="card">
+        <label class="drop" id="drop"><input type="file" id="mFile" multiple accept="image/*,video/mp4,video/quicktime,video/webm,audio/*,application/pdf" hidden>
+          <svg><use href="#i-up"/></svg><b>Drop files here or tap to upload</b><span>Images, video, audio and PDFs. Up to 200 MB each.</span></label>
+        <div id="mUploads"></div>
+        <div class="toolbar" style="margin-top:16px">
+          <label class="search"><svg><use href="#i-search"/></svg><input id="mSearch" placeholder="Search media"></label>
+          <div class="seg" id="mSeg"><span class="pill"></span><button data-t="" class="on">All</button><button data-t="image">Images</button><button data-t="video">Video</button><button data-t="audio">Audio</button><button data-t="application">PDFs</button><button data-t="star">Starred</button></div>
+          <select class="sel" id="mProj"></select>
+          <div style="flex:1"></div><span class="mono" style="color:var(--muted);font-size:12px" id="mCount"></span>
+        </div>
+        <div class="mgrid2" id="mGrid"></div>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="view" id="v-settings">
+      <div class="grid g2" id="setGrid"></div>
+    </section>
+
     <!-- ROADMAP -->
     <section class="view" id="v-roadmap">
       <p style="color:var(--muted);font-size:13px;margin:-8px 0 16px">Tap a card to move it forward.</p>
@@ -575,7 +743,7 @@ const when=ms=>{if(!ms)return"never";const d=Date.now()-ms;if(d<12e4)return"just
 function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2400)}
 const STATUS={new:"New",chat:"Talking",quoted:"Quoted",sold:"Sold"};
 const METRIC={views:{l:"Card views",f:fmt},leads:{l:"Leads",f:fmt},sold:{l:"Policies sold",f:fmt},ap:{l:"Annual premium",f:money}};
-let HUB=null, AN=null, BR={nodes:[]}, PSTAT="", S={view:"overview",range:30,metric:"views",cStatus:"",cSort:{k:"t",d:-1},tFilter:"",tSort:{k:"lastActive",d:-1},aSort:{k:"mrr",d:-1}};
+let HUB=null, AN=null, NX={settings:{reviewBusinesses:[]},media:[],chats:[],events:[],reviews:[]}, BR={nodes:[]}, PSTAT="", S={view:"overview",range:30,metric:"views",cStatus:"",cSort:{k:"t",d:-1},tFilter:"",tSort:{k:"lastActive",d:-1},aSort:{k:"mrr",d:-1}};
 
 /* ---------- boot / auth ---------- */
 async function boot(){
@@ -583,7 +751,8 @@ async function boot(){
   if(r.status===401) return gate();
   if(!r.ok) return toast("Could not load");
   HUB=await r.json();
-  const [a,bq]=await Promise.all([api("/api/hub/analytics"),api("/api/brain")]); AN=a.ok?await a.json():null; BR=bq.ok?await bq.json():{nodes:[],links:[]};
+  const [a,bq,nq]=await Promise.all([api("/api/hub/analytics"),api("/api/brain"),api("/api/nexus/state")]); AN=a.ok?await a.json():null; BR=bq.ok?await bq.json():{nodes:[],links:[]};
+  if(nq.ok){ NX=await nq.json(); } applySettings();
   $("#gate").classList.remove("on"); $("#app").classList.remove("hide");
   renderAll(); route(location.hash.slice(1)||"overview",true);
   $("#liveTxt").textContent="Synced "+new Date().toLocaleTimeString([], {hour:"numeric",minute:"2-digit"});
@@ -601,15 +770,20 @@ const TITLES={overview:["Good "+(new Date().getHours()<12?"morning":new Date().g
   revenue:["<em>Revenue</em>","Subscriptions, premium and accounts."],customers:["<em>Customers</em>","Every lead from every card."],
   team:["<em>Team</em>","People, access and compliance."],brain:["The <em>Brain</em>","Your ideas, projects and playbook, wired to you."],
   projects:["<em>Projects</em>","Every app, idea and build, with where it stands."],
+  chats:["Live <em>chats</em>","Visitors message you, you reply here."],reviews:["<em>Reviews</em>","Reviews and testimonials from your clients."],
+  calendar:["Marketing <em>calendar</em>","Posts, campaigns and promos, planned out."],media:["<em>Media</em>","Every image, clip and file in one place."],
+  settings:["<em>Settings</em>","How Nexus works for you."],
   apps:["<em>Apps</em>","Ship gates and kill switches."],roadmap:["<em>Roadmap</em>","What's planned, in progress and done."]};
 function route(v,first){
   if(!TITLES[v]) v="overview"; S.view=v;
   $$("#nav button[data-v]").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
   $$(".view").forEach(s=>s.classList.toggle("on",s.id==="v-"+v));
-  const nm=(HUB&&HUB.dev&&HUB.dev.name||"Mathew").split(" ")[0];
+  const nm=((NX.settings&&NX.settings.displayName)||(HUB&&HUB.dev&&HUB.dev.name)||"Mathew").split(" ")[0];
   $("#title").innerHTML=TITLES[v][0].replace("{n}",esc(nm)); $("#sub").textContent=TITLES[v][1];
   if(v==="brain" && !$("#brainFrame").src) $("#brainFrame").src="/brain?embed=1";
   if(v==="overview") requestAnimationFrame(drawChart);
+  if(v==="calendar") renderCalendar();
+  if(v!=="chats"){ $(".chatwrap")&&$(".chatwrap").classList.remove("sel") }
   requestAnimationFrame(()=>$$(".seg").forEach(movePill));
   if(!first) history.replaceState(null,"","#"+v);
   $("#side").classList.remove("on"); $("#scrim").classList.remove("on");
@@ -646,7 +820,7 @@ function spark(m){ const d=days().slice(-30).map(x=>x[m]||0), mx=Math.max(1,...d
   const pts=d.map((v,i)=>[i/(d.length-1||1)*w, h-(v/mx)*h*.9-2]); const line=pts.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join("");
   const gid="sg"+m; return `<svg class="spark" viewBox="0 0 ${w} ${h}"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3dff9a" stop-opacity=".35"/><stop offset="1" stop-color="#3dff9a" stop-opacity="0"/></linearGradient></defs><path d="${line}L${w} ${h}L0 ${h}Z" fill="url(#${gid})"/><path d="${line}" fill="none" stroke="#3dff9a" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg>` }
 function kpi(lbl,icon,val,f,dl,note,m){ return `<div class="card kpi lift"><div class="lbl"><i><svg><use href="#${icon}"/></svg></i>${lbl}</div><div class="n" data-to="${val}" data-f="${f}">0</div><div class="d">${dl?`<span class="delta ${dl.c}">${dl.t}</span>`:""}<span>${note}</span></div>${m?spark(m):""}</div>` }
-function runCounts(scope){ $$(scope+" .n[data-to]").forEach(el=>countUp(el,+el.dataset.to,el.dataset.f==="m"?money:el.dataset.f==="p"?(v=>v.toFixed(1)+"%"):el.dataset.f==="pi"?(v=>Math.round(v)+"%"):fmt)) }
+function runCounts(scope){ $$(scope+" .n[data-to]").forEach(el=>countUp(el,+el.dataset.to,el.dataset.f==="m"?money:el.dataset.f==="p"?(v=>v.toFixed(1)+"%"):el.dataset.f==="pi"?(v=>Math.round(v)+"%"):el.dataset.f==="p1"?(v=>v?v.toFixed(1):"0.0"):fmt)) }
 
 /* ---------- render ---------- */
 function renderAll(){
@@ -654,6 +828,7 @@ function renderAll(){
   $("#ctLeads").textContent=AN?short(AN.leads.filter(l=>l.status==="new").length):0;
   const fl=HUB.totals.flagged; $("#ctTeam").textContent=fl||HUB.totals.agents; $("#ctTeam").classList.toggle("w",!!fl);
   renderOverview(); renderProjects(); renderRevenue(); renderCustomers(); renderTeam(); renderApps(); renderRoadmap();
+  renderChats(); renderReviews(); renderCalendar(); renderMedia(); if(!(window._quiet&&S.view==="settings")) renderSettings(); renderInsights();
 }
 
 function renderOverview(){
@@ -917,7 +1092,7 @@ $("#autoBtn").onclick=async()=>{
 };
 
 /* live refresh: picks up tasks closed by commits, new leads, etc. */
-setInterval(async()=>{
+async function livePoll(){
   if(document.hidden||!HUB||$("#drawer").classList.contains("on")) return;
   try{
     const [h,a,b]=await Promise.all([api("/api/hub"),api("/api/hub/analytics"),api("/api/brain")]);
@@ -929,7 +1104,7 @@ setInterval(async()=>{
     $("#liveTxt").textContent="Synced "+new Date().toLocaleTimeString([], {hour:"numeric",minute:"2-digit"});
     if(fresh.length) toast(fresh.length===1?"Done automatically: "+fresh[0].text.slice(0,40):fresh.length+" tasks closed by commits");
   }catch{}
-},60000);
+}
 $("#pSearch").oninput=renderProjects;
 $("#newProj").onclick=()=>openProject(null);
 
@@ -1032,6 +1207,272 @@ function paintDetails(n,isNew){
     if(j.ok){ BR.nodes=BR.nodes.filter(x=>x.id!==n.id); renderProjects(); reloadBrain(); closeDrawer(); toast("Deleted") } else toast(j.error||"Could not delete") };
 }
 function reloadBrain(){ const f=$("#brainFrame"); if(f.src) f.src="/brain?embed=1&t="+Date.now() }
+
+/* ================= Nexus extras: insights, chats, reviews, calendar, media, settings ================= */
+const nxPost=(p,b)=>api("/api/nexus/"+p,{method:"POST",body:JSON.stringify(b||{})}).then(r=>r.json()).catch(()=>({error:"Could not reach the server"}));
+const stars=n=>"★".repeat(n)+"<s>"+"★".repeat(5-n)+"</s>";
+const dayKey=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const projNames=()=>projects().map(n=>n.title);
+document.addEventListener("click",e=>{ const c=e.target.closest("[data-copy]"); if(c){ const v=$("#"+c.dataset.copy).value; navigator.clipboard&&navigator.clipboard.writeText(v); toast("Copied") }
+  const l=e.target.closest("[data-copylink]"); if(l){ navigator.clipboard&&navigator.clipboard.writeText(location.origin+l.dataset.copylink); toast("Link copied") } });
+
+/* ---------- insights (small box, top bar) ---------- */
+let INS=[], INSi=0;
+function buildInsights(){
+  const out=[], unread=NX.chats.reduce((a,c)=>a+(c.unread||0),0), pend=NX.reviews.filter(r=>r.status==="pending").length;
+  if(unread) out.push({c:"#3dff9a",t:unread+" unread chat message"+(unread>1?"s":"")+" waiting",v:"chats"});
+  if(pend) out.push({c:"#ffcc4d",t:pend+" review"+(pend>1?"s":"")+" waiting for your OK",v:"reviews"});
+  const AT=allTasks(), urg=AT.filter(x=>x.t.pri===1);
+  if(urg.length) out.push({c:"#ff6b6b",t:urg.length+" urgent: "+urg[0].t.text,v:"projects"});
+  const today=dayKey(new Date()), up=NX.events.filter(e=>e.date>=today&&e.status!=="done"&&e.status!=="skipped").sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))[0];
+  if(up) out.push({c:"#2dd4bf",t:(up.date===today?"Today":new Date(up.date+"T12:00").toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"}))+(up.time?" "+fmtTime(up.time):"")+": "+up.title,v:"calendar"});
+  else out.push({c:"#2dd4bf",t:"Nothing on the marketing calendar yet. Plan your next post.",v:"calendar"});
+  if(AN){ const dl=deltaOf("leads",30), lv=windowSum("leads",30); out.push({c:"#3dff9a",t:lv+" leads in 30 days"+(dl.t!=="0%"?" ("+dl.t+")":""),v:"customers"}) }
+  const pu=projects().find(n=>/^pulse$/i.test(n.title)); if(pu&&(pu.metrics||[]).length){ const fm=pu.metrics.find(m=>m.name==="Followers"); if(fm){ const sm=summary(pu,fm); out.push({c:"#fb7185",t:"TikTok: "+sm.val+" followers"+(sm.dl?", "+sm.dl.t+" in 30 days":""),v:"projects"}) } }
+  const ap=NX.reviews.filter(r=>r.status==="approved"); if(ap.length){ const avg=ap.reduce((a,r)=>a+r.rating,0)/ap.length; out.push({c:"#ffcc4d",t:avg.toFixed(1)+" average rating from "+ap.length+" review"+(ap.length>1?"s":""),v:"reviews"}) }
+  const wk=projects().reduce((s,n)=>s+(n.tasks||[]).filter(t=>t.done&&t.doneAt>Date.now()-6048e5).length,0); if(wk) out.push({c:"#3dff9a",t:wk+" task"+(wk>1?"s":"")+" checked off this week",v:"projects"});
+  return out;
+}
+function fmtTime(t){ const [h,m]=t.split(":").map(Number); return (h%12||12)+(m?":"+String(m).padStart(2,"0"):"")+(h<12?" AM":" PM") }
+function renderInsights(){
+  const box=$("#insight"); box.classList.toggle("hide",NX.settings.insights===false);
+  INS=buildInsights(); if(INSi>=INS.length) INSi=0;
+  const it=INS[INSi]; $("#insText").textContent=it?it.t:"All clear"; $("#insCount").textContent=INS.length>1?(INSi+1)+"/"+INS.length:"";
+  $("#insPop").innerHTML=INS.map((x,i)=>`<a data-ins="${i}"><i style="background:${x.c};box-shadow:0 0 8px ${x.c}"></i><span>${esc(x.t)}</span></a>`).join("")||`<a>All clear</a>`;
+  $$("#insPop [data-ins]").forEach(a=>a.onclick=e=>{ e.stopPropagation(); box.classList.remove("open"); route(INS[+a.dataset.ins].v) });
+}
+setInterval(()=>{ if(!INS.length||$("#insight").classList.contains("open")) return; const sp=$("#insText"); sp.classList.add("out");
+  setTimeout(()=>{ INSi=(INSi+1)%INS.length; const it=INS[INSi]; sp.textContent=it.t; $("#insCount").textContent=(INSi+1)+"/"+INS.length; sp.classList.remove("out") },350) },6000);
+$("#insight").onclick=e=>{ if(e.target.closest(".inspop")) return; $("#insight").classList.toggle("open") };
+document.addEventListener("click",e=>{ if(!e.target.closest("#insight")) $("#insight").classList.remove("open") });
+
+/* ---------- live chats ---------- */
+let CH={sel:null,f:"open"};
+segInit("#chSeg",b=>{CH.f=b.dataset.c; renderChats()});
+$("#chSearch").oninput=()=>renderChats();
+function renderChats(){
+  const un=NX.chats.reduce((a,c)=>a+(c.unread||0),0); $("#ctChats").textContent=un||NX.chats.filter(c=>c.status==="open").length; $("#ctChats").classList.toggle("w",!!un);
+  $("#chLink").value=location.origin+"/talk";
+  const q=($("#chSearch").value||"").toLowerCase();
+  const rows=NX.chats.filter(c=>(!CH.f||c.status===CH.f)&&(!q||[c.name,c.contact,...c.messages.map(m=>m.text)].join(" ").toLowerCase().includes(q))).sort((a,b)=>b.updatedAt-a.updatedAt);
+  $("#chList").innerHTML=rows.map(c=>{ const last=[...c.messages].reverse().find(m=>m.from!=="auto")||c.messages[c.messages.length-1];
+    return `<div class="ci ${c.id===CH.sel?"on":""}" data-chat="${c.id}"><div class="av">${esc(initials(c.name))}</div><div style="flex:1;min-width:0"><b>${esc(c.name)}<small>${when(c.updatedAt)}</small></b><span>${last&&last.from==="me"?"You: ":""}${esc(last?last.text:"")}</span></div>${c.unread?'<i class="dot"></i>':""}</div>` }).join("")
+    ||`<div class="empty" style="padding:24px 8px;font-size:12.5px">${NX.chats.length?"No chats here.":"No chats yet. Share your chat link and messages show up here live."}</div>`;
+  $$("#chList [data-chat]").forEach(el=>el.onclick=()=>openChat(el.dataset.chat));
+  paintChat();
+}
+function openChat(id){ CH.sel=id; const c=NX.chats.find(x=>x.id===id); if(c&&c.unread){ c.unread=0; nxPost("chat/read",{id}) } $(".chatwrap").classList.add("sel"); renderChats(); renderInsights(); setTimeout(()=>{ const t=$("#chText"); t&&t.focus() },100) }
+function paintChat(){
+  const c=NX.chats.find(x=>x.id===CH.sel), pane=$("#chPane");
+  if(!c){ pane.innerHTML=`<div class="empty" style="margin:auto">Pick a chat on the left.</div>`; return }
+  const keep=pane.dataset.id===c.id&&$("#chText")?$("#chText").value:"";
+  pane.dataset.id=c.id;
+  pane.innerHTML=`<div class="chd"><button class="iconbtn menu" id="chBack" aria-label="Back"><svg style="transform:rotate(-90deg)"><use href="#i-up"/></svg></button><div class="av">${esc(initials(c.name))}</div><div style="flex:1;min-width:0"><b>${esc(c.name)}</b><span>${esc(c.contact||"No contact left")} · started ${when(c.createdAt)}</span></div>
+     ${c.contact&&/@/.test(c.contact)?`<a class="btn sm" href="mailto:${esc(c.contact)}">Email</a>`:c.contact?`<a class="btn sm" href="tel:${esc(c.contact)}">Call</a>`:""}
+     <button class="btn sm" id="chClose">${c.status==="open"?"Close":"Reopen"}</button><button class="btn sm danger" id="chDel">Delete</button></div>
+   <div class="msgs" id="msgs">${c.messages.map(m=>`<div class="bub ${m.from}">${esc(m.text)}<time>${m.from==="auto"?"Auto reply · ":""}${new Date(m.t).toLocaleString([], {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}</time></div>`).join("")}</div>
+   <div class="qr">${["Thanks for reaching out! What's the best number to call you?","I can help with that. When works for a quick call?","Got it, I'll get back to you shortly."].map(q=>`<button data-q="${esc(q)}">${esc(q.slice(0,34))}…</button>`).join("")}</div>
+   <div class="compose"><textarea id="chText" placeholder="Reply to ${esc(c.name.split(" ")[0])}. Enter sends, Shift+Enter for a new line." maxlength="2000"></textarea><button class="btn pri" id="chSend">Send</button></div>`;
+  $("#chText").value=keep; const ms=$("#msgs"); ms.scrollTop=ms.scrollHeight;
+  $("#chBack").onclick=()=>{ CH.sel=null; $(".chatwrap").classList.remove("sel"); renderChats() };
+  $$(".qr [data-q]").forEach(b=>b.onclick=()=>{ $("#chText").value=b.dataset.q; $("#chText").focus() });
+  const send=async()=>{ const text=$("#chText").value.trim(); if(!text) return; $("#chSend").disabled=true;
+    const j=await nxPost("chat/reply",{id:c.id,text}); $("#chSend").disabled=false;
+    if(j.ok){ Object.assign(c,j.chat); $("#chText").value=""; renderChats() } else toast(j.error||"Could not send") };
+  $("#chSend").onclick=send; $("#chText").onkeydown=e=>{ if(e.key==="Enter"&&!e.shiftKey){ e.preventDefault(); send() } };
+  $("#chClose").onclick=async()=>{ const j=await nxPost("chat/status",{id:c.id,status:c.status==="open"?"closed":"open"}); if(j.ok){ Object.assign(c,j.chat); renderChats(); toast(c.status==="open"?"Reopened":"Closed") } };
+  $("#chDel").onclick=async()=>{ if(!confirm("Delete this chat with "+c.name+"? This can't be undone.")) return; const j=await nxPost("chat/delete",{id:c.id}); if(j.ok){ NX.chats=NX.chats.filter(x=>x.id!==c.id); CH.sel=null; $(".chatwrap").classList.remove("sel"); renderChats(); toast("Deleted") } };
+}
+
+/* ---------- reviews ---------- */
+let RV={f:"",biz:""};
+segInit("#rvSeg",b=>{RV.f=b.dataset.r; renderReviews()});
+$("#rvBiz").onchange=()=>{RV.biz=$("#rvBiz").value; renderReviews()};
+function renderReviews(){
+  const R=NX.reviews, ap=R.filter(r=>r.status==="approved"), avg=ap.length?ap.reduce((a,r)=>a+r.rating,0)/ap.length:0, pend=R.filter(r=>r.status==="pending").length;
+  $("#ctReviews").textContent=pend||ap.length; $("#ctReviews").classList.toggle("w",!!pend);
+  $("#rvKpis").innerHTML=kpi("Average rating","i-star",avg,"p1",null,"from "+ap.length+" approved",null)+kpi("Reviews","i-chat",R.length,"n",null,"all time",null)+
+    kpi("Waiting","i-bolt",pend,"n",null,"need your OK",null)+kpi("Featured","i-check",R.filter(r=>r.featured).length,"n",null,"shown as testimonials",null);
+  runCounts("#rvKpis");
+  const biz=[...new Set([...NX.settings.reviewBusinesses,...R.map(r=>r.business).filter(Boolean)])];
+  $("#rvBiz").innerHTML=`<option value="">Every business</option>`+biz.map(b=>`<option ${b===RV.biz?"selected":""}>${esc(b)}</option>`).join("");
+  const rows=R.filter(r=>(!RV.biz||r.business===RV.biz)&&(!RV.f||(RV.f==="featured"?r.featured:r.status===RV.f)));
+  $("#rvGrid").innerHTML=rows.map(r=>`<div class="rv ${r.featured?"feat":""}" data-rv="${r.id}">
+     <div style="display:flex;justify-content:space-between;align-items:center"><span class="stars">${stars(r.rating)}</span>${r.status==="pending"?'<span class="badge b-warn">Waiting</span>':r.status==="hidden"?'<span class="badge b-dim">Hidden</span>':r.featured?'<span class="badge b-sold">Featured</span>':'<span class="badge b-quoted">Approved</span>'}</div>
+     <p>${esc(r.text||"(no text)")}</p>
+     <div class="who2"><div><b>${esc(r.name)}</b>${r.business?" · "+esc(r.business):""}</div><span>${when(r.t)}</span></div>
+     <div style="font-size:11px;color:var(--dim)">${esc(r.source||"")}${r.consent===false?" · not OK to share publicly":""}</div>
+     <div class="acts">${r.status!=="approved"?`<button class="btn sm pri" data-act="approve">Approve</button>`:""}${r.status==="approved"&&r.consent!==false?`<button class="btn sm" data-act="feature">${r.featured?"Unfeature":"Feature"}</button>`:""}
+       ${r.status!=="hidden"?`<button class="btn sm" data-act="hide">Hide</button>`:""}<button class="btn sm" data-act="edit">Edit</button><button class="btn sm" data-act="copy">Copy</button><button class="btn sm danger" data-act="del">Delete</button></div></div>`).join("")
+    ||`<div class="empty">No reviews here yet. Send clients your review link: <b>${esc(location.origin)}/review</b></div>`;
+  $$("#rvGrid [data-act]").forEach(b=>b.onclick=async()=>{ const id=b.closest("[data-rv]").dataset.rv, r=NX.reviews.find(x=>x.id===id), a=b.dataset.act;
+    if(a==="edit") return openReview(r);
+    if(a==="copy"){ navigator.clipboard&&navigator.clipboard.writeText(`"${r.text}" ${"★".repeat(r.rating)} - ${r.name}${r.business?", "+r.business:""}`); return toast("Testimonial copied") }
+    if(a==="del"){ if(!confirm("Delete this review from "+r.name+"?")) return; const j=await nxPost("review/delete",{id}); if(j.ok){ NX.reviews=NX.reviews.filter(x=>x.id!==id); renderReviews(); renderInsights(); toast("Deleted") } return }
+    const patch=a==="approve"?{status:"approved"}:a==="hide"?{status:"hidden",featured:false}:{featured:!r.featured};
+    const j=await nxPost("review/save",{id,...patch}); if(j.ok){ Object.assign(r,j.review); renderReviews(); renderInsights(); toast(a==="approve"?"Approved":a==="hide"?"Hidden":r.featured?"Featured":"Unfeatured") } else toast(j.error||"Could not save") });
+}
+$("#rvAdd").onclick=()=>openReview(null);
+function openReview(r){
+  const isNew=!r; r=r||{name:"",text:"",rating:5,business:NX.settings.reviewBusinesses[0]||"",source:"Added by you"};
+  let rating=r.rating;
+  drawer(`<div class="dh"><div class="av"><svg style="width:20px;height:20px;stroke:#02140a;fill:none;stroke-width:2"><use href="#i-star"/></svg></div><div><b>${isNew?"Add a testimonial":"Edit review"}</b><span>${isNew?"Paste in a review a client sent you":esc(r.name)}</span></div><button class="iconbtn x" onclick="closeDrawer()"><svg><use href="#i-x"/></svg></button></div>
+   <div class="db"><div class="sec-t">Rating</div><div class="stars" id="rStars" style="font-size:28px;cursor:pointer;margin-bottom:16px"></div>
+    <label class="fld"><span>Name</span><input id="rName" value="${esc(r.name)}" maxlength="80"></label>
+    <label class="fld"><span>Business</span><select id="rBiz">${[...new Set([...NX.settings.reviewBusinesses,r.business].filter(Boolean))].map(b=>`<option ${b===r.business?"selected":""}>${esc(b)}</option>`).join("")}</select></label>
+    <label class="fld"><span>Review</span><textarea id="rText" maxlength="3000" style="min-height:140px">${esc(r.text)}</textarea></label>
+    <label class="fld"><span>Where it came from</span><input id="rSrc" value="${esc(r.source||"")}" maxlength="40" placeholder="Text message, Google, Facebook"></label>
+    <button class="btn pri" id="rSave">${isNew?"Add":"Save"}</button></div>`);
+  const ps=()=>{ $("#rStars").innerHTML=[1,2,3,4,5].map(i=>`<span data-i="${i}" style="${i<=rating?"":"color:#1f3a2a;text-shadow:none"}">★</span>`).join(""); $$("#rStars span").forEach(sp=>sp.onclick=()=>{rating=+sp.dataset.i;ps()}) }; ps();
+  $("#rSave").onclick=async()=>{ const j=await nxPost("review/save",{id:isNew?"":r.id,name:$("#rName").value,business:$("#rBiz").value,text:$("#rText").value,source:$("#rSrc").value,rating,...(isNew?{status:"approved"}:{})});
+    if(j.ok){ if(isNew) NX.reviews.unshift(j.review); else Object.assign(r,j.review); renderReviews(); renderInsights(); closeDrawer(); toast(isNew?"Added":"Saved") } else toast(j.error||"Could not save") };
+}
+
+/* ---------- marketing calendar ---------- */
+const KIND={post:["Post","#3dff9a"],campaign:["Campaign","#2dd4bf"],email:["Email","#818cf8"],promo:["Promo","#fb923c"],event:["Event","#fb7185"],other:["Other","#7f9b8b"]};
+let CAL={y:new Date().getFullYear(),m:new Date().getMonth()};
+$("#calPrev").onclick=()=>{ CAL.m--; if(CAL.m<0){CAL.m=11;CAL.y--} renderCalendar() };
+$("#calNext").onclick=()=>{ CAL.m++; if(CAL.m>11){CAL.m=0;CAL.y++} renderCalendar() };
+$("#calToday").onclick=()=>{ const d=new Date(); CAL={y:d.getFullYear(),m:d.getMonth()}; renderCalendar() };
+$("#calAdd").onclick=()=>openEvent(null,dayKey(new Date()));
+function calItems(){
+  const items=NX.events.map(e=>({...e,src:"event"}));
+  projects().forEach(n=>(n.tasks||[]).forEach(t=>{ if(t.due&&!t.done) items.push({id:t.id,src:"task",title:t.text,date:dayKey(new Date(t.due)),time:"",kind:"other",project:n.title,status:"planned",pid:n.id}) }));
+  return items;
+}
+function renderCalendar(){
+  const first=new Date(CAL.y,CAL.m,1), start=new Date(first); start.setDate(1-first.getDay());
+  $("#calTitle").textContent=first.toLocaleDateString("en-US",{month:"long",year:"numeric"});
+  const items=calItems(), byDay={}; items.forEach(e=>(byDay[e.date]=byDay[e.date]||[]).push(e));
+  Object.values(byDay).forEach(a=>a.sort((x,y)=>(x.time||"99").localeCompare(y.time||"99")));
+  const pu=projects().find(n=>/^pulse$/i.test(n.title)), pm=pu&&(pu.metrics||[]).find(m=>m.name==="Posts published"), posted={};
+  if(pm) (pu.log||[]).filter(e=>e.m===pm.id).forEach(e=>{ posted[dayKey(new Date(e.t))]=e.v });
+  const today=dayKey(new Date()); let h=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(d=>`<div class="dh2">${d}</div>`).join("");
+  for(let i=0;i<42;i++){ const d=new Date(start); d.setDate(start.getDate()+i); const k=dayKey(d), its=byDay[k]||[];
+    if(i===35&&d.getMonth()!==CAL.m) break;
+    h+=`<div class="day ${d.getMonth()!==CAL.m?"other":""} ${k===today?"today":""}" data-day="${k}"><div class="dn">${d.getDate()}${posted[k]?`<em title="TikTok posts that day (Metricool)">${posted[k]} posted</em>`:""}</div>
+      ${its.slice(0,3).map(e=>`<div class="chip ${e.status==="done"?"done":""} ${e.src==="task"?"task":""}" data-ev="${e.src}:${e.id}" style="border-color:${KIND[e.kind][1]}" title="${esc(e.title)}">${e.time?fmtTime(e.time)+" ":""}${esc(e.title)}</div>`).join("")}${its.length>3?`<div style="font-size:10.5px;color:var(--muted)">+${its.length-3} more</div>`:""}</div>` }
+  $("#calGrid").innerHTML=h;
+  $$("#calGrid [data-day]").forEach(el=>el.onclick=e=>{ const ch=e.target.closest("[data-ev]"); if(ch) return openCalItem(ch.dataset.ev); openEvent(null,el.dataset.day) });
+  $("#calLegend").innerHTML=Object.values(KIND).map(([l,c])=>`<span><i style="background:${c}"></i>${l}</span>`).join("")+`<span><i style="background:transparent;border:1.5px dotted #7f9b8b"></i>Task due</span>`;
+  const end=dayKey(new Date(Date.now()+13*864e5)), ag=items.filter(e=>e.date>=today&&e.date<=end&&e.status!=="done"&&e.status!=="skipped").sort((a,b)=>(a.date+(a.time||"99")).localeCompare(b.date+(b.time||"99")));
+  $("#calAgenda").innerHTML=ag.map(e=>{ const d=new Date(e.date+"T12:00"); return `<div class="ag" data-ev="${e.src}:${e.id}"><div class="dt2"><small>${d.toLocaleDateString("en-US",{weekday:"short"})}</small><b>${d.getDate()}</b></div><div class="tx2"><b><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${KIND[e.kind][1]};margin-right:6px"></span>${esc(e.title)}</b><span>${e.time?fmtTime(e.time)+" · ":""}${e.src==="task"?"Task due":KIND[e.kind][0]}${e.channel?" · "+esc(e.channel):""}${e.project?" · "+esc(e.project):""}</span></div></div>` }).join("")||`<div class="empty" style="padding:20px 0">Nothing planned for the next two weeks.</div>`;
+  $$("#calAgenda [data-ev]").forEach(el=>el.onclick=()=>openCalItem(el.dataset.ev));
+}
+function openCalItem(key){ const [src,id]=key.split(":"); if(src==="task"){ const n=projects().find(x=>(x.tasks||[]).some(t=>t.id===id)); if(n) openProject(n.id,"tasks"); return } openEvent(NX.events.find(e=>e.id===id)) }
+function openEvent(ev,date){
+  const isNew=!ev; ev=ev||{title:"",date,time:"",kind:"post",channel:"TikTok",project:"",notes:"",status:"planned"};
+  drawer(`<div class="dh"><div class="av"><svg style="width:20px;height:20px;stroke:#02140a;fill:none;stroke-width:2"><use href="#i-cal"/></svg></div><div><b>${isNew?"Add to calendar":esc(ev.title)}</b><span>${new Date(ev.date+"T12:00").toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"})}</span></div><button class="iconbtn x" onclick="closeDrawer()"><svg><use href="#i-x"/></svg></button></div>
+   <div class="db">
+    <div class="sec-t">Type</div><div class="stepper" id="eKind" style="flex-wrap:wrap">${Object.entries(KIND).map(([k,[l]])=>`<button data-k="${k}" class="${k===ev.kind?"on":""}" style="flex:1 1 30%">${l}</button>`).join("")}</div>
+    <label class="fld"><span>What</span><input id="eTitle" value="${esc(ev.title)}" maxlength="120" placeholder="Titans clip: Hawk and Dove twist"></label>
+    <div style="display:flex;gap:10px"><label class="fld" style="flex:1"><span>Date</span><input type="date" id="eDate" value="${ev.date}" style="color-scheme:dark"></label><label class="fld" style="flex:1"><span>Time</span><input type="time" id="eTime" value="${ev.time}" style="color-scheme:dark"></label></div>
+    <div style="display:flex;gap:10px"><label class="fld" style="flex:1"><span>Channel</span><input id="eCh" value="${esc(ev.channel)}" maxlength="40" list="chList2"><datalist id="chList2"><option>TikTok</option><option>Instagram</option><option>Facebook</option><option>YouTube</option><option>Email</option><option>Shopify</option><option>In person</option></datalist></label>
+      <label class="fld" style="flex:1"><span>Project</span><select id="eProj"><option value="">None</option>${projNames().map(p=>`<option ${p===ev.project?"selected":""}>${esc(p)}</option>`).join("")}</select></label></div>
+    <div class="sec-t">Status</div><div class="stepper" id="eSt">${["planned","ready","done","skipped"].map(k=>`<button data-k="${k}" class="${k===ev.status?"on":""}">${k[0].toUpperCase()+k.slice(1)}</button>`).join("")}</div>
+    <label class="fld"><span>Notes</span><textarea id="eNotes" maxlength="1000">${esc(ev.notes)}</textarea></label>
+    <div style="display:flex;gap:10px"><button class="btn pri" id="eSave">${isNew?"Add":"Save"}</button><div style="flex:1"></div>${isNew?"":`<button class="btn danger" id="eDel">Delete</button>`}</div></div>`);
+  let kind=ev.kind, st=ev.status;
+  $$("#eKind button").forEach(b=>b.onclick=()=>{ kind=b.dataset.k; $$("#eKind button").forEach(x=>x.classList.toggle("on",x===b)) });
+  $$("#eSt button").forEach(b=>b.onclick=()=>{ st=b.dataset.k; $$("#eSt button").forEach(x=>x.classList.toggle("on",x===b)) });
+  $("#eSave").onclick=async()=>{ const j=await nxPost("event/save",{id:isNew?"":ev.id,title:$("#eTitle").value,date:$("#eDate").value,time:$("#eTime").value,kind,channel:$("#eCh").value,project:$("#eProj").value,notes:$("#eNotes").value,status:st});
+    if(j.ok){ if(isNew) NX.events.push(j.event); else Object.assign(ev,j.event); const d=new Date(j.event.date+"T12:00"); CAL={y:d.getFullYear(),m:d.getMonth()}; renderCalendar(); renderInsights(); closeDrawer(); toast(isNew?"Added to calendar":"Saved") } else toast(j.error||"Could not save") };
+  if(!isNew) $("#eDel").onclick=async()=>{ if(!confirm("Delete "+ev.title+"?")) return; const j=await nxPost("event/delete",{id:ev.id}); if(j.ok){ NX.events=NX.events.filter(x=>x.id!==ev.id); renderCalendar(); renderInsights(); closeDrawer(); toast("Deleted") } };
+}
+
+/* ---------- media ---------- */
+let MD={t:"",proj:""};
+segInit("#mSeg",b=>{MD.t=b.dataset.t; renderMedia()});
+$("#mSearch").oninput=()=>renderMedia(); $("#mProj").onchange=()=>{MD.proj=$("#mProj").value; renderMedia()};
+const mSrc=m=>"/api/nexus/media/file/"+m.id;
+const fsize=b=>b>1e6?(b/1e6).toFixed(1)+" MB":Math.max(1,Math.round(b/1e3))+" KB";
+function renderMedia(){
+  $("#mProj").innerHTML=`<option value="">Every project</option>`+projNames().map(p=>`<option ${p===MD.proj?"selected":""}>${esc(p)}</option>`).join("");
+  const q=($("#mSearch").value||"").toLowerCase();
+  const rows=NX.media.filter(m=>(!MD.t||(MD.t==="star"?m.starred:m.type.startsWith(MD.t)))&&(!MD.proj||m.project===MD.proj)&&(!q||[m.name,m.note,m.project].join(" ").toLowerCase().includes(q)));
+  $("#mCount").textContent=rows.length+" of "+NX.media.length+" · "+fsize(NX.media.reduce((a,m)=>a+m.size,0));
+  $("#mGrid").innerHTML=rows.map(m=>{ const k=m.type.split("/")[0];
+    const th=k==="image"?`<img loading="lazy" src="${mSrc(m)}" alt="">`:k==="video"?`<video muted preload="metadata" playsinline src="${mSrc(m)}#t=0.5"></video>`:`<div class="ph">${k==="audio"?"AUDIO":"PDF"}</div>`;
+    return `<div class="mt2" data-md="${m.id}">${th}<span class="tg">${k==="application"?"pdf":k}</span>${m.starred?'<span class="st">★</span>':""}<div class="cap">${esc(m.name)}</div></div>` }).join("")
+    ||`<div class="empty" style="grid-column:1/-1">${NX.media.length?"Nothing matches.":"No media yet. Drop your first files above."}</div>`;
+  $$("#mGrid [data-md]").forEach(el=>{ el.onclick=()=>openMedia(el.dataset.md); const v=el.querySelector("video"); if(v){ el.onmouseenter=()=>v.play().catch(()=>{}); el.onmouseleave=()=>{ v.pause() } } });
+}
+function openMedia(id){
+  const m=NX.media.find(x=>x.id===id); if(!m) return; const k=m.type.split("/")[0];
+  const pv=k==="image"?`<img src="${mSrc(m)}" alt="">`:k==="video"?`<video controls playsinline src="${mSrc(m)}"></video>`:k==="audio"?`<audio controls src="${mSrc(m)}"></audio>`:`<a class="btn" href="${mSrc(m)}" target="_blank" rel="noopener" style="margin:40px">Open PDF</a>`;
+  drawer(`<div class="dh"><div class="av"><svg style="width:20px;height:20px;stroke:#02140a;fill:none;stroke-width:2"><use href="#i-media"/></svg></div><div style="min-width:0"><b style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(m.name)}</b><span>${fsize(m.size)} · ${when(m.createdAt)}</span></div><button class="iconbtn x" onclick="closeDrawer()"><svg><use href="#i-x"/></svg></button></div>
+   <div class="db"><div class="pv">${pv}</div>
+    <label class="fld"><span>Name</span><input id="mdName" value="${esc(m.name)}" maxlength="120"></label>
+    <label class="fld"><span>Project</span><select id="mdProj"><option value="">None</option>${projNames().map(p=>`<option ${p===m.project?"selected":""}>${esc(p)}</option>`).join("")}</select></label>
+    <label class="fld"><span>Note</span><textarea id="mdNote" maxlength="500" placeholder="Where it's used, caption ideas">${esc(m.note||"")}</textarea></label>
+    <div class="sec-t">Share link (anyone with the link can view)</div><div class="copyrow"><input readonly id="mdLink" value="${esc(location.origin+m.share)}"><button class="btn sm" data-copy="mdLink">Copy</button></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px"><button class="btn pri" id="mdSave">Save</button><button class="btn" id="mdStar">${m.starred?"Unstar":"Star"}</button><a class="btn" href="${mSrc(m)}" download="${esc(m.name)}">Download</a><div style="flex:1"></div><button class="btn danger" id="mdDel">Delete</button></div></div>`);
+  const up=async patch=>{ const j=await nxPost("media/update",{id:m.id,...patch}); if(j.ok){ Object.assign(m,j.media); renderMedia(); return true } toast(j.error||"Could not save") };
+  $("#mdSave").onclick=async()=>{ if(await up({name:$("#mdName").value,project:$("#mdProj").value,note:$("#mdNote").value})){ closeDrawer(); toast("Saved") } };
+  $("#mdStar").onclick=async()=>{ if(await up({starred:!m.starred})) $("#mdStar").textContent=m.starred?"Unstar":"Star" };
+  $("#mdDel").onclick=async()=>{ if(!confirm("Delete "+m.name+"? The share link stops working too.")) return; const j=await nxPost("media/delete",{id:m.id}); if(j.ok){ NX.media=NX.media.filter(x=>x.id!==m.id); renderMedia(); closeDrawer(); toast("Deleted") } };
+}
+function uploadFiles(files){
+  [...files].forEach(f=>{ const row=document.createElement("div"); row.className="up"; row.innerHTML=`<span style="min-width:0;flex:0 1 220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(f.name)}</span><div class="bar"><i></i></div><b class="mono" style="font-size:11px">0%</b>`;
+    $("#mUploads").appendChild(row);
+    const x=new XMLHttpRequest(); x.open("POST","/api/nexus/media/upload"); x.setRequestHeader("content-type",f.type||"application/octet-stream");
+    x.setRequestHeader("x-file-name",encodeURIComponent(f.name)); x.setRequestHeader("x-project",encodeURIComponent(MD.proj||""));
+    x.upload.onprogress=e=>{ if(e.lengthComputable){ const p=Math.round(e.loaded/e.total*100); row.querySelector("i").style.width=p+"%"; row.querySelector("b").textContent=p+"%" } };
+    x.onload=()=>{ let j={}; try{ j=JSON.parse(x.responseText) }catch{}
+      if(j.ok){ NX.media.unshift(j.media); renderMedia(); row.querySelector("b").textContent="Done"; setTimeout(()=>row.remove(),1500) }
+      else { row.querySelector("b").textContent="Failed"; row.querySelector("b").style.color="var(--bad)"; toast(j.error||"Upload failed"); setTimeout(()=>row.remove(),6000) } };
+    x.onerror=()=>{ row.querySelector("b").textContent="Failed"; toast("Upload failed") };
+    x.send(f) });
+}
+$("#mFile").onchange=e=>{ uploadFiles(e.target.files); e.target.value="" };
+["dragenter","dragover"].forEach(ev=>$("#drop").addEventListener(ev,e=>{ e.preventDefault(); $("#drop").classList.add("over") }));
+["dragleave","drop"].forEach(ev=>$("#drop").addEventListener(ev,e=>{ e.preventDefault(); $("#drop").classList.remove("over") }));
+$("#drop").addEventListener("drop",e=>uploadFiles(e.dataTransfer.files));
+
+/* ---------- settings ---------- */
+function renderSettings(){
+  const st=NX.settings, sw=(k,on,red)=>`<div class="sw ${red?"red":""} ${on?"on":""}" data-set="${k}"><b></b></div>`;
+  $("#setGrid").innerHTML=`
+   <div class="card setcard"><h3>Profile</h3><p>How Nexus greets you.</p>
+     <div class="srow"><div>Display name<small>Shown in the greeting</small></div><input id="sName" maxlength="40" value="${esc(st.displayName||(HUB.dev&&HUB.dev.name)||"")}"></div>
+     <div class="srow"><div>Signed in as<small>${esc(HUB.dev&&HUB.dev.email||"")}</small></div><button class="btn sm danger" id="sOut">Sign out</button></div></div>
+   <div class="card setcard"><h3>Dashboard</h3><p>Defaults when Nexus opens.</p>
+     <div class="srow"><div>Chart range</div><select class="sel" id="sRange">${[7,30,90].map(v=>`<option value="${v}" ${v===st.defaultRange?"selected":""}>${v} days</option>`).join("")}</select></div>
+     <div class="srow"><div>Chart shows</div><select class="sel" id="sMetric">${Object.entries(METRIC).map(([k,m])=>`<option value="${k}" ${k===st.defaultMetric?"selected":""}>${m.l}</option>`).join("")}</select></div>
+     <div class="srow"><div>Auto refresh<small>Pulls new leads, chats and closed tasks</small></div><select class="sel" id="sRefresh">${[[0,"Off"],[30,"Every 30 seconds"],[60,"Every minute"],[300,"Every 5 minutes"]].map(([v,l])=>`<option value="${v}" ${v===st.refreshSec?"selected":""}>${l}</option>`).join("")}</select></div>
+     <div class="srow"><div>Insights box<small>The small rotating box at the top</small></div>${sw("insights",st.insights!==false)}</div></div>
+   <div class="card setcard"><h3>Live chat</h3><p>Your public chat page: <a style="color:var(--g)" href="/talk" target="_blank" rel="noopener">${esc(location.origin)}/talk</a></p>
+     <div class="srow"><div>Chat is on<small>Off shows visitors a "check back later" note</small></div>${sw("chatEnabled",st.chatEnabled)}</div>
+     <div class="srow"><div>Name visitors see</div><input id="sPub" maxlength="60" value="${esc(st.publicName)}"></div>
+     <div class="srow col"><div>Greeting<small>Shown before someone starts a chat</small></div><textarea id="sGreet" maxlength="300">${esc(st.chatGreeting)}</textarea></div>
+     <div class="srow col"><div>Auto reply<small>Sent right after their first message</small></div><textarea id="sAway" maxlength="300">${esc(st.chatAway)}</textarea></div></div>
+   <div class="card setcard"><h3>Reviews</h3><p>Your review form: <a style="color:var(--g)" href="/review" target="_blank" rel="noopener">${esc(location.origin)}/review</a>. New reviews wait for your OK.</p>
+     <div class="srow"><div>Review form is open</div>${sw("reviewsEnabled",st.reviewsEnabled)}</div>
+     <div class="srow col"><div>Businesses on the form<small>One per line. Add ?for=Name to the link to preselect one.</small></div><textarea id="sBiz">${esc(st.reviewBusinesses.join("\n"))}</textarea></div></div>
+   <div class="card setcard"><h3>Automation</h3><p>Things that run on their own.</p>
+     <div class="srow"><div>Tasks close from commits<small>"Done T4F2A" in a commit message</small></div><button class="btn sm" id="sAuto">Set up</button></div>
+     <div class="srow"><div>TikTok numbers<small>From Metricool every morning at 6:17 AM</small></div><span class="badge b-quoted">On</span></div></div>
+   <div class="card setcard" style="display:flex;flex-direction:column;justify-content:center"><button class="btn pri" id="sSave" style="justify-content:center;padding:14px">Save settings</button><p style="margin:12px 0 0;text-align:center">Switches save right away.</p></div>`;
+  $$("#setGrid [data-set]").forEach(el=>el.onclick=async()=>{ const k=el.dataset.set, v=!el.classList.contains("on"); const j=await nxPost("settings",{[k]:v}); if(j.ok){ NX.settings=j.settings; el.classList.toggle("on",v); renderInsights(); toast("Saved") } });
+  $("#sOut").onclick=()=>$("#logout").click(); $("#sAuto").onclick=()=>$("#autoBtn").click();
+  $("#sSave").onclick=async()=>{ const j=await nxPost("settings",{displayName:$("#sName").value,defaultRange:+$("#sRange").value,defaultMetric:$("#sMetric").value,refreshSec:+$("#sRefresh").value,publicName:$("#sPub").value,chatGreeting:$("#sGreet").value,chatAway:$("#sAway").value,reviewBusinesses:$("#sBiz").value.split("\n")});
+    if(j.ok){ NX.settings=j.settings; applySettings(true); renderAll(); toast("Settings saved") } else toast(j.error||"Could not save") };
+}
+function applySettings(force){
+  const st=NX.settings;
+  if(force||!applySettings.done){ S.range=st.defaultRange||30; S.metric=st.defaultMetric||"views";
+    $$("#rangeSeg button").forEach(b=>b.classList.toggle("on",+b.dataset.r===S.range)); $$("#metricSeg button").forEach(b=>b.classList.toggle("on",b.dataset.m===S.metric)); applySettings.done=true }
+  schedulePoll();
+}
+let _pollT=null;
+function schedulePoll(){ clearInterval(_pollT); const sec=NX.settings.refreshSec; if(sec) _pollT=setInterval(livePoll,sec*1000) }
+// chats and reviews refresh every 6 seconds on their own, so a new message shows up fast
+setInterval(async()=>{ if(document.hidden||!HUB) return; try{ const r=await api("/api/nexus/state"); if(!r.ok) return; const n=await r.json();
+  const before=NX.chats.reduce((a,c)=>a+c.messages.length,0), after=n.chats.reduce((a,c)=>a+c.messages.length,0), newRv=n.reviews.length>NX.reviews.length;
+  const typing=$("#chText")?$("#chText").value:"";
+  NX.chats=n.chats; NX.reviews=n.reviews;
+  if(after!==before){ if(S.view==="chats"){ const c=NX.chats.find(x=>x.id===CH.sel); if(c&&c.unread){ c.unread=0; nxPost("chat/read",{id:c.id}) } } renderChats(); if($("#chText")) $("#chText").value=typing; if(after>before) toast("New chat message") }
+  if(newRv){ renderReviews(); toast("New review came in") } if(after!==before||newRv) renderInsights() }catch{} },6000);
 
 /* ---------- apps ---------- */
 function renderApps(){

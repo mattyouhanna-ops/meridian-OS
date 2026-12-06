@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chat</title><meta name="theme-color" content="#030806">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#030806;--g:#3dff9a;--g2:#12c46a;--line:rgba(61,255,154,.14);--text:#e9fff2;--muted:#86a294}
+[hidden]{display:none!important}*{box-sizing:border-box;margin:0}html,body{height:100%;background:var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,sans-serif}
+body{display:flex;justify-content:center;background:radial-gradient(700px 400px at 50% -10%,rgba(61,255,154,.12),transparent 70%),var(--bg)}
+.wrap{width:100%;max-width:560px;height:100%;display:flex;flex-direction:column;padding:18px 16px calc(14px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;gap:12px;padding:6px 4px 16px;border-bottom:1px solid var(--line)}
+.orb{width:38px;height:38px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#d9ffe9,var(--g) 40%,#0b7a43 75%,#021a0e);box-shadow:0 0 20px rgba(61,255,154,.5);flex:none}
+header b{display:block;font-size:16px}header span{color:var(--muted);font-size:12.5px;display:flex;align-items:center;gap:6px}
+header span i{width:7px;height:7px;border-radius:50%;background:var(--g);box-shadow:0 0 8px var(--g)}
+#log{flex:1;overflow:auto;padding:18px 2px;display:flex;flex-direction:column;gap:10px}
+.m{max-width:82%;padding:10px 14px;border-radius:16px;font-size:14.5px;white-space:pre-wrap;word-wrap:break-word;animation:in .3s ease}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+.them{align-self:flex-start;background:#0b1c13;border:1px solid var(--line);border-bottom-left-radius:5px}
+.me{align-self:flex-end;background:linear-gradient(135deg,var(--g),var(--g2));color:#02140a;font-weight:500;border-bottom-right-radius:5px}
+.t{font-size:10.5px;color:var(--muted);margin-top:3px}.me .t{color:#0b3d22}
+form{display:flex;gap:8px;padding-top:12px;border-top:1px solid var(--line)}
+input,textarea{flex:1;background:#06120c;border:1px solid var(--line);color:var(--text);font:15px Inter,sans-serif;padding:13px 14px;border-radius:14px;outline:none;resize:none}
+input:focus,textarea:focus{border-color:var(--g)}
+button{border:0;cursor:pointer;background:linear-gradient(135deg,var(--g),var(--g2));color:#02140a;font:700 14px Inter,sans-serif;padding:0 18px;border-radius:14px}
+button:disabled{opacity:.5}
+#start{display:flex;flex-direction:column;gap:10px;padding:18px 0}#start p{color:var(--muted);font-size:14px;margin-bottom:4px}
+#start button{padding:14px}.err{color:#ff8a8a;font-size:13px;min-height:18px}.hp{position:absolute;left:-9999px}
+.off{padding:40px 8px;text-align:center;color:var(--muted)}
+</style></head><body><div class="wrap">
+<header><div class="orb"></div><div><b id="biz">Chat</b><span><i></i>Usually replies within a few hours</span></div></header>
+<div id="log"></div>
+<div id="start" hidden>
+  <p id="greet"></p>
+  <input id="sName" placeholder="Your name" maxlength="60" autocomplete="name">
+  <input id="sContact" placeholder="Phone or email (optional, so I can reach you)" maxlength="120">
+  <textarea id="sText" rows="3" placeholder="Your message" maxlength="2000"></textarea>
+  <input class="hp" id="hp" tabindex="-1" autocomplete="off">
+  <button id="sGo">Start chat</button><div class="err" id="sErr"></div>
+</div>
+<form id="f" hidden><textarea id="msg" rows="1" placeholder="Type a message" maxlength="2000"></textarea><button id="send">Send</button></form>
+</div>
+<script>
+const $=s=>document.querySelector(s), K="nx_chat";
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let me=null, seen=0;
+try{ me=JSON.parse(localStorage.getItem(K)||"null") }catch{}
+function render(c){ if(c.messages.length===seen) return; seen=c.messages.length;
+  $("#log").innerHTML=c.messages.map(m=>`<div class="m ${m.from==="them"?"me":"them"}">${esc(m.text)}<div class="t">${new Date(m.t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</div></div>`).join("");
+  $("#log").scrollTop=1e9 }
+async function poll(){ if(!me) return; try{ const r=await fetch(`/api/public/chat/${me.id}?token=${me.token}`); if(r.status===404){ localStorage.removeItem(K); me=null; return boot() } render(await r.json()) }catch{} }
+async function boot(){
+  let info={}; try{ info=await (await fetch("/api/public/info")).json() }catch{}
+  $("#biz").textContent=info.name||"Chat"; document.title="Chat with "+(info.name||"us");
+  if(me){ $("#f").hidden=false; $("#start").hidden=true; await poll(); return }
+  if(info.chat===false){ $("#log").innerHTML='<div class="off">Chat is off right now. Please check back later.</div>'; return }
+  $("#greet").textContent=info.greeting||""; $("#start").hidden=false; $("#f").hidden=true;
+}
+$("#sGo").onclick=async()=>{ $("#sErr").textContent=""; $("#sGo").disabled=true;
+  try{ const r=await fetch("/api/public/chat/start",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({name:$("#sName").value,contact:$("#sContact").value,text:$("#sText").value,hp:$("#hp").value,page:document.referrer})});
+    const j=await r.json(); if(!j.ok){ $("#sErr").textContent=j.error||"Could not send."; return }
+    me={id:j.id,token:j.token}; localStorage.setItem(K,JSON.stringify(me)); $("#start").hidden=true; $("#f").hidden=false; if(j.chat) render(j.chat);
+  }catch{ $("#sErr").textContent="Could not reach the server." } finally{ $("#sGo").disabled=false } };
+$("#f").onsubmit=async e=>{ e.preventDefault(); const text=$("#msg").value.trim(); if(!text) return; $("#send").disabled=true;
+  try{ const r=await fetch(`/api/public/chat/${me.id}/send`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({token:me.token,text})}); const j=await r.json(); if(j.messages){ $("#msg").value=""; render(j) } else alert(j.error||"Could not send") }catch{} finally{ $("#send").disabled=false } };
+$("#msg").onkeydown=e=>{ if(e.key==="Enter"&&!e.shiftKey){ e.preventDefault(); $("#f").requestSubmit() } };
+boot(); setInterval(()=>{ if(!document.hidden) poll() },4000);
+</script></body></html>
