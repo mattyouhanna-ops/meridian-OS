@@ -443,6 +443,7 @@ async function handleBrain(sub, method, body, req) {
     node.metrics = (Array.isArray(body.metrics) ? body.metrics : []).slice(0, 12).map((m) => ({
       id: str(m.id, 24) || crypto.randomBytes(4).toString("hex"), name: str(m.name, 40) || "Metric",
       unit: ["$", "#", "%"].includes(m.unit) ? m.unit : "#", kind: m.kind === "level" ? "level" : "sum",
+      ...(m.src === "metricool" ? { src: "metricool" } : {}),
     }));
     const ids = new Set(node.metrics.map((m) => m.id));
     node.log = (node.log || []).filter((e) => ids.has(e.m));
@@ -2041,6 +2042,34 @@ const server = http.createServer(async (req, res) => {
 });
 
 initScanner(brainData);
+// Feeds: stat files committed to the repo (feeds/*.json) and loaded on every boot.
+// A scheduled job refreshes them from Metricool and pushes, so the numbers update with no typing.
+function importFeeds() {
+  const file = path.join(path.dirname(fileURLToPath(import.meta.url)), "feeds", "osc-tiktok.json");
+  let feed; try { feed = JSON.parse(fs.readFileSync(file, "utf8")); } catch { return; }
+  const b = brainData();
+  const n = b.nodes.find((x) => x.id === "osc") || b.nodes.find((x) => /onlyscreencrusader/i.test(x.title || ""));
+  if (!n || !feed || !feed.days) return;
+  n.metrics ||= []; n.log ||= [];
+  const want = [["followers", "Followers", "#", "level"], ["views", "Views", "#", "sum"], ["posts", "Posts", "#", "sum"], ["likes", "Likes", "#", "sum"]];
+  const ids = {};
+  for (const [k, name, unit, kind] of want) {
+    let m = n.metrics.find((x) => x.name.toLowerCase() === name.toLowerCase());
+    if (!m) { m = { id: crypto.randomBytes(4).toString("hex"), name, unit, kind }; n.metrics.push(m); }
+    m.src = "metricool"; m.kind = kind; ids[k] = m.id;
+  }
+  const order = Object.values(ids); n.metrics.sort((a, c) => (order.indexOf(a.id) + 1 || 99) - (order.indexOf(c.id) + 1 || 99));
+  n.log = n.log.filter((e) => e.src !== "metricool");
+  for (const [day, v] of Object.entries(feed.days)) {
+    const t = Date.parse(day + "T17:00:00Z"); if (!Number.isFinite(t)) continue;
+    for (const k of Object.keys(ids)) if (Number.isFinite(v[k])) n.log.push({ id: crypto.randomBytes(5).toString("hex"), m: ids[k], v: v[k], t, src: "metricool" });
+  }
+  n.log.sort((a, c) => c.t - a.t); n.log = n.log.slice(0, 3000);
+  n.feed = { src: str(feed.source, 30), account: str(feed.account, 60), updated: str(feed.updated, 20), note: str(feed.note, 160) };
+  save();
+}
+try { importFeeds(); } catch (e) { console.log("Feed import skipped:", e.message); }
+
 // Close any tasks named in the commit Railway just deployed (no setup needed for this repo).
 try {
   const msg = process.env.RAILWAY_GIT_COMMIT_MESSAGE || "";

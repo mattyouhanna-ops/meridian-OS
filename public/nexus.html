@@ -872,7 +872,7 @@ function renderProjects(){
     return `<div class="proj" data-proj="${n.id}">
     <div class="rg"><i style="background:${r[1]};box-shadow:0 0 8px ${r[1]}"></i>${r[0]}<span style="flex:1"></span><span class="badge ${st[1]}">${st[0]}</span></div>
     <b>${esc(n.title)}</b><p>${esc(n.desc||"No description yet.")}</p>
-    ${m0?`<div class="pm"><span>${esc(m0.name)}</span><b>${sm.val}</b>${sm.dl?`<span class="delta ${sm.dl.c}">${sm.dl.t}</span>`:`<span style="color:var(--dim);font-size:11px">${m0.auto?"auto":"no data yet"}</span>`}</div>`:""}
+    ${m0?`<div class="pm"><span>${esc(m0.name)}</span><b>${sm.val}</b>${sm.dl?`<span class="delta ${sm.dl.c}">${sm.dl.t}</span>`:`<span style="color:var(--dim);font-size:11px">${m0.auto||m0.src?"auto":"no data yet"}</span>`}</div>`:""}
     <div class="nx">${top?`<em style="color:${PRI[top.pri][1]}">${PRI[top.pri][0]}</em>${esc(top.text)}`:tt?`<em>All done</em>Every task here is checked off`:n.next?`<em>Next</em>${esc(n.next)}`:`<span style="color:var(--dim)">No open tasks</span>`}</div>
     ${tt?`<div class="tp"><div class="bar"><i data-w="${dn/tt*100}"></i></div><span>${dn}/${tt}</span></div>`:""}</div>` }).join("")||`<div class="empty">No projects match.</div>`;
   $$("#pGrid [data-proj]").forEach(el=>el.onclick=()=>openProject(el.dataset.proj));
@@ -966,9 +966,9 @@ function paintTasks(n){
 }
 function paintAnalytics(n){
   const ms=metricsFor(n); if(!PMET||!ms.some(m=>m.id===PMET)) PMET=ms[0]&&ms[0].id; const m=ms.find(x=>x.id===PMET);
-  const manual=(n.metrics||[]), log=[...(n.log||[])].sort((a,b)=>b.t-a.t).slice(0,12);
-  $("#dBody").innerHTML=(ms.length?`<div class="mgrid">${ms.map(x=>{ const s=summary(n,x); return `<button class="mt ${x.id===PMET?"on":""}" data-m="${x.id}"><span>${esc(x.name)}${x.auto?' <i class="auto">auto</i>':""}</span><b>${s.val}</b><small>${s.dl?`<span class="delta ${s.dl.c}">${s.dl.t}</span> `:""}${s.sub}</small></button>` }).join("")}</div>
-     <div class="sec-t" style="margin-top:18px">${esc(m.name)} · last 90 days</div><div class="mchart" id="mChart"></div>`:`<div class="empty" style="padding:18px 0">No metrics yet. Add what you want to track below.</div>`)+
+  const manual=(n.metrics||[]).filter(x=>!x.src), log=[...(n.log||[])].filter(e=>!e.src).sort((a,b)=>b.t-a.t).slice(0,12);
+  $("#dBody").innerHTML=(ms.length?`<div class="mgrid">${ms.map(x=>{ const s=summary(n,x); return `<button class="mt ${x.id===PMET?"on":""}" data-m="${x.id}"><span>${esc(x.name)}${x.auto||x.src?' <i class="auto">auto</i>':""}</span><b>${s.val}</b><small>${s.dl?`<span class="delta ${s.dl.c}">${s.dl.t}</span> `:""}${s.sub}</small></button>` }).join("")}</div>
+     <div class="sec-t" style="margin-top:18px">${esc(m.name)} · last 90 days</div><div class="mchart" id="mChart"></div>${n.feed?`<p style="color:var(--dim);font-size:11.5px;margin-top:8px">Synced from ${esc(n.feed.src)}${n.feed.account?" ("+esc(n.feed.account)+")":""}, updated ${esc(n.feed.updated)}. ${esc(n.feed.note||"")}</p>`:""}`:`<div class="empty" style="padding:18px 0">No metrics yet. Add what you want to track below.</div>`)+
    (manual.length?`<div class="sec-t" style="margin-top:20px">Log a number</div>
      <div class="addt"><select class="sel" id="lM">${manual.map(x=>`<option value="${x.id}" ${x.id===PMET?"selected":""}>${esc(x.name)}${x.unit==="$"?" ($)":x.unit==="%"?" (%)":""}</option>`).join("")}</select><input id="lV" type="number" step="any" placeholder="Value" inputmode="decimal"><input id="lD" type="date" class="sel" value="${new Date().toISOString().slice(0,10)}"></div>
      <button class="btn pri sm" id="lAdd" style="margin-top:10px">Save entry</button>
