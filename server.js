@@ -312,6 +312,26 @@ function brainData() {
     store.brain.mig.oscReviewTasksV1 = true;
     save();
   }
+  // One-time (Dec 6 2026): Matt's step-by-step for the gold redesign + first-time guided tour (PLAN-redesign-and-tour.md).
+  if (!store.brain.mig.iocardTourV1) {
+    const n = store.brain.nodes.find((x) => x.id === "iocard") || store.brain.nodes.find((x) => x.region !== "core" && /ingenium one card|meridian os card/i.test(x.title || ""));
+    if (n) {
+      n.tasks ||= [];
+      const add = (text, pri) => { if (!n.tasks.some((t) => t.text === text)) n.tasks.push({ id: crypto.randomBytes(5).toString("hex"), text, pri, done: false, doneAt: 0, due: 0, createdAt: Date.now() }); };
+      add("Step 1: Decide if the Apple Wallet tour step goes on now or waits until Wallet works (it starts off, you can flip it in /dev)", 1);
+      add("Step 2: Look at the redesigned dashboard screenshots (Home, CRM, Reviews, Chat, Calendar, Verify) and send any changes", 1);
+      add("Step 3: Look at the redesigned card screenshots and send any changes", 1);
+      add("Step 4: Open the tour preview Claude sends and tap through every step", 2);
+      add("Step 5: Open /dev, go to Tutorial, change one step's text to test the editor", 2);
+      add("Step 6: Tell Claude 'push it' to make the redesign and tour live", 2);
+      add("Step 7: After it deploys, make a test signup and check the tour shows once, then delete the test account", 2);
+      add("Step 8: Open your own dashboard and check the tour does NOT pop up for you", 3);
+      n.next = "Gold redesign, then the first-time guided tour";
+      n.updatedAt = Date.now();
+    }
+    store.brain.mig.iocardTourV1 = true;
+    save();
+  }
   // One-time (Dec 6 2026): Matt wants the TikTok stats, 30-day review and content tasks under PULSE, not OnlyScreenCrusader.
   if (!store.brain.mig.oscToPulseV1) {
     const osc = store.brain.nodes.find((x) => x.id === "osc") || store.brain.nodes.find((x) => /onlyscreencrusader/i.test(x.title || ""));

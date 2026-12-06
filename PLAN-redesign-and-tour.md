@@ -9,6 +9,29 @@ Decided by Matt, 2026-12-06:
 - Who edits it: Matt only, from the /dev console. One tour for everyone.
 - Nothing goes live until Matt says so. Work on a branch, test locally, show him, then push.
 
+## Tour steps (default set, editable in /dev). Matt: "add all of the new features"
+Welcome: "Welcome to Ingenium One" / "Your card is ready. Let's take a quick tour so you know where everything is."
+1. Photo (card crest): "Add your photo" / "Tap your photo to add a headshot. People remember faces."
+2. Name + title: "Your name and title" / "Tap any line to edit it. Changes show up for everyone right away. No reprints."
+3. Save my contact: "Save my contact" / "The big one. One tap and you land right in their Contacts."
+4. Apple Wallet: "Apple Wallet" / "Add your card to Wallet so it is always one swipe away." (OFF by default until Wallet is built; Matt flips it on in /dev)
+5. Call / text / share: "Call, text, share" / "People can reach you in one tap. Share sends your card by text or link."
+6. QR: "Your QR code" / "Anyone can scan it with their phone camera. No app needed."
+7. Colors: "Make it your color" / "Pick your color in Settings. Your card, buttons, and QR all match."
+8. Multiple cards: "Up to 5 cards" / "One login, up to 5 cards. Work, side hustle, personal. Switch in one tap."
+9. Home stats: "Know who looked" / "Home shows your card views, new leads, and how you are doing this month."
+10. Smart links: "Smart links" / "Make a link for each person or place. Pause it, or see when it gets opened."
+11. Lead alerts: "Instant lead alerts" / "Turn on notifications and your phone buzzes the second someone reaches out."
+12. CRM: "Your pipeline" / "Track every lead. Pick the pipeline that fits your trade."
+13. Verify: "Get verified" / "We check your license against official state records and show a badge on your card."
+14. Reviews: "Reviews" / "Collect reviews and show the best ones on your card."
+15. Live chat: "Live chat" / "People can message you right from your card. Reply from here."
+16. Calendar: "Google Calendar" / "Connect your calendar so bookings land right on it."
+17. Team: "Bring your team" (owners only) / "Add your team on one monthly plan, billed per person."
+18. Paper cards: "Paper cards, coming soon" / "Soon you can order paper cards with your QR printed on them, right in the app."
+Done: "You're all set" / "Replay this tour anytime from Settings."
+Steps whose feature is not in the app yet (or not on the user's plan) are skipped automatically, not shown pointing at nothing.
+
 ## Checklist
 1. [ ] Redesign the agent dashboard (public/admin.html) to the gold Tactile look.
    Done when: screenshots at 390px match the preview for Home, CRM, Reviews, Chat, Calendar, Verify.
