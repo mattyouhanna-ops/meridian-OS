@@ -238,6 +238,38 @@ function brainData() {
     }
     if (pbChanged) save();
   }
+  // One-time (Dec 2026, Nexus): make sure every active venture has a node in the Brain.
+  // Matches on id or title so nothing he already made gets duplicated.
+  store.brain.mig ||= {};
+  if (!store.brain.mig.nexusProjectsV1) {
+    const now2 = Date.now();
+    const has = (id, re) => store.brain.nodes.some((n) => n.id === id || re.test(n.title || ""));
+    const seed = [
+      ["pulse", /pulse/i, "PULSE", "content", "live", "Content hub: turns ideas into scheduled slideshow posts. Arcanum Studio video editor lives inside at /studio.", "https://pulsehq.up.railway.app", "Small tweaks"],
+      ["iocard", /ingenium one card|business card|meridian os card/i, "Ingenium One Card", "apps", "live", "Digital business card with license verification, for any profession. Pitching at $15/month.", "/", "Finish iOS push test, then App Store listing"],
+      ["decipher", /decipher|handwriting|scanner/i, "Decipher", "apps", "building", "Bad handwriting scanner. Turns written notes into clean entries filed into the Brain.", "/scan", "Final tweaks"],
+      ["liquor", /liquor/i, "Chaldean Liquor Store", "growth", "building", "Liquor store venture. Opening the business bank account.", "", "Open the bank account"],
+      ["charging", /charging|vending/i, "Vending and Charging Stations", "growth", "building", "Vending machines and phone charging stations for shops, under YBHOLDINGS LLC.", "", "Line up first shop locations"],
+      ["arcanum", /arcanum/i, "Arcanum Supply", "content", "building", "Shopify store. Product videos made in Arcanum Studio inside PULSE.", "", "Small tweaks"],
+    ];
+    const ANG = { apps: -90, knowledge: -18, content: 54, growth: 126, ideas: 198 };
+    seed.forEach(([id, re, title, region, status, desc, url, next], i) => {
+      if (has(id, re)) {
+        const n = store.brain.nodes.find((x) => x.id === id || re.test(x.title || ""));
+        if (n && !n.next) n.next = next;
+        if (n && id === "iocard" && /meridian os card/i.test(n.title)) n.title = title; // platform is Ingenium One now
+        return;
+      }
+      const a = ((ANG[region] || 0) + (i % 3 - 1) * 22) * Math.PI / 180;
+      store.brain.nodes.push({ id, title, region, status, desc, url, notes: "", next, x: Math.round(Math.cos(a) * 260), y: Math.round(Math.sin(a) * 260), pinned: false, createdAt: now2, updatedAt: now2 });
+      store.brain.links.push({ a: "core", b: id });
+    });
+    // tie related ventures together
+    const link = (a, b) => { if (store.brain.nodes.some((n) => n.id === a) && store.brain.nodes.some((n) => n.id === b) && !store.brain.links.some((l) => (l.a === a && l.b === b) || (l.a === b && l.b === a))) store.brain.links.push({ a, b }); };
+    link("pulse", "arcanum"); link("decipher", "academy"); link("liquor", "charging");
+    store.brain.mig.nexusProjectsV1 = true;
+    save();
+  }
   // One-time: refresh tonalities to the version with a how-to on each. Runs once.
   store.brain.mig ||= {};
   if (!store.brain.mig.tonHowToV1) {
@@ -283,7 +315,7 @@ async function handleBrain(sub, method, body, req) {
     return { status: 200, data: { ok: true }, cookie: makeBrainCookie() };
   }
   if (sub === "logout" && method === "POST") return { status: 200, data: { ok: true }, cookie: clearBrainCookie };
-  if (!brainAuthed(req)) return { status: 401, data: { error: "Locked." } };
+  if (!brainAuthed(req) && !devSession(req)) return { status: 401, data: { error: "Locked." } };
 
   if (sub === "" && method === "GET") { const { notes, scanGlossary, ...rest } = brainData(); return { status: 200, data: rest }; }
 
@@ -1360,6 +1392,63 @@ function hubData() {
   return store.hub;
 }
 
+// Nexus analytics: real numbers pulled from every agency, agent and extra card.
+// Daily series for the last 90 days + revenue (platform MRR by plan) + leaderboards.
+function nexusAnalytics() {
+  const DAY = 864e5, DAYS = 90;
+  const start = new Date(); start.setHours(0, 0, 0, 0);
+  const t0 = start.getTime() - (DAYS - 1) * DAY;
+  const days = Array.from({ length: DAYS }, (_, i) => ({ d: t0 + i * DAY, views: 0, leads: 0, sold: 0, ap: 0 }));
+  const slot = (t) => { const i = Math.floor((Number(t) - t0) / DAY); return i >= 0 && i < DAYS ? days[i] : null; };
+  const annual = (d) => (d.freq === "year" ? (+d.premium || 0) : (+d.premium || 0) * 12);
+  const products = {}, statuses = {}, leads = [], agentsBoard = [];
+  let soldAll = 0, apAll = 0, viewsAll = 0, leadsAll = 0;
+  for (const ag of listAgencies()) {
+    for (const a of listAgents(ag.id)) {
+      const cards = [a, ...getCardsForAgent(a.id)];
+      let aView = 0, aLead = 0, aSold = 0, aAP = 0;
+      for (const c of cards) {
+        for (const v of (c.visits || [])) { const s = slot(v.t); if (s) s.views++; aView++; }
+        for (const q of (c.quotes || [])) {
+          const s = slot(q.t); if (s) s.leads++; aLead++;
+          const pr = q.product || "Other"; products[pr] = (products[pr] || 0) + 1;
+          const st = q.status || "new"; statuses[st] = (statuses[st] || 0) + 1;
+          leads.push({ id: q.id, t: q.t, name: q.name || "", phone: q.phone || "", email: q.email || "", product: q.product || "", coverage: q.coverage || "", budget: q.budget || "", note: q.note || "", status: st, kind: q.kind || "", linkName: q.linkName || "", agent: a.profile.name || "", agentId: a.id, agency: ag.name, card: c === a ? "" : (c.profile && c.profile.name) || "" });
+        }
+        for (const l of Object.values(c.links || {})) for (const d of (l.deals || [])) {
+          if (d.type !== "sold") continue;
+          const s = slot(d.date); const v = annual(d);
+          if (s) { s.sold++; s.ap += v; }
+          aSold++; aAP += v;
+        }
+      }
+      viewsAll += aView; leadsAll += aLead; soldAll += aSold; apAll += aAP;
+      agentsBoard.push({ id: a.id, name: a.profile.name || "Unnamed", agency: ag.name, views: aView, leads: aLead, sold: aSold, ap: Math.round(aAP) });
+    }
+  }
+  // Platform subscription revenue (MRR) from paying self-serve agencies. Comped (no plan) agencies count as $0.
+  const PRICE = { starter: 29, pro: 59, agency: 25 };
+  const byPlan = { starter: { mrr: 0, agencies: 0, seats: 0 }, pro: { mrr: 0, agencies: 0, seats: 0 }, agency: { mrr: 0, agencies: 0, seats: 0 }, comped: { mrr: 0, agencies: 0, seats: 0 } };
+  const accounts = [];
+  for (const ag of listAgencies()) {
+    const seats = listAgents(ag.id).length;
+    const paying = !!ag.plan && !!ag.stripeCustomerId && agencyLicensed(ag);
+    const plan = ag.plan ? normalizePlan(ag.plan) : "comped";
+    let mrr = 0;
+    if (paying) mrr = plan === "agency" ? 149 + PRICE.agency * seats : PRICE[plan] * Math.max(1, seats);
+    const b = byPlan[ag.plan ? plan : "comped"]; b.agencies++; b.seats += seats; b.mrr += mrr;
+    accounts.push({ id: ag.id, name: ag.name, plan, seats, mrr, licensed: agencyLicensed(ag), daysLeft: licenseDaysLeft(ag), createdAt: ag.createdAt || 0, trial: !!ag.plan && !paying });
+  }
+  const mrr = Object.values(byPlan).reduce((n, b) => n + b.mrr, 0);
+  leads.sort((x, y) => (y.t || 0) - (x.t || 0));
+  agentsBoard.sort((x, y) => (y.ap - x.ap) || (y.leads - x.leads) || (y.views - x.views));
+  return {
+    days: days.map((x) => ({ ...x, ap: Math.round(x.ap) })),
+    totals: { views: viewsAll, leads: leadsAll, sold: soldAll, ap: Math.round(apAll), mrr, arr: mrr * 12, conversion: viewsAll ? +(leadsAll / viewsAll * 100).toFixed(1) : 0, close: leadsAll ? +(soldAll / leadsAll * 100).toFixed(1) : 0 },
+    byPlan, accounts, products, statuses, leads: leads.slice(0, 500), board: agentsBoard.slice(0, 25),
+  };
+}
+
 async function handleHub(sub, method, body, req) {
   if (!devSession(req)) return { status: 401, data: { error: "Please sign in." } };
   if (method !== "GET" && !sameOrigin(req)) return { status: 403, data: { error: "Not allowed" } };
@@ -1390,6 +1479,21 @@ async function handleHub(sub, method, body, req) {
       inactive: roster.filter((r) => !r.active).length,
     };
     return { status: 200, data: { brand: "Ingenium One", dev: { name: dev.name, email: dev.email }, apps, roster, totals, frozen: isPlatformFrozen(), plans: hub.plans || [] } };
+  }
+
+  if (sub === "analytics" && method === "GET") return { status: 200, data: nexusAnalytics() };
+
+  if (sub === "lead-status" && method === "POST") {
+    const st = String(body.status || "");
+    if (!STATUSES.includes(st)) return { status: 400, data: { error: "Bad status" } };
+    for (const a of listAgents()) {
+      const pools = [a.quotes || [], ...getCardsForAgent(a.id).map((c) => c.quotes || [])];
+      for (const pool of pools) {
+        const q = pool.find((x) => x.id === String(body.id || ""));
+        if (q) { q.status = st; save(); return { status: 200, data: { ok: true, id: q.id, status: st } }; }
+      }
+    }
+    return { status: 404, data: { error: "Lead not found" } };
   }
 
   if (sub === "plan" && method === "POST") {
@@ -1681,7 +1785,7 @@ const server = http.createServer(async (req, res) => {
       const sub = p === "/api/brain" ? "" : p.slice("/api/brain/".length);
       const ph = sub.match(/^note-photo\/([a-f0-9]{12})\/(\d)$/);
       if (ph && method === "GET") {
-        if (!brainAuthed(req)) return res.writeHead(401).end();
+        if (!brainAuthed(req) && !devSession(req)) return res.writeHead(401).end();
         const img = notePhoto(ph[1], ph[2]);
         if (!img) return res.writeHead(404).end();
         return res.writeHead(200, { "content-type": img.type, "cache-control": "private, max-age=86400" }).end(img.buf);
@@ -1705,9 +1809,14 @@ const server = http.createServer(async (req, res) => {
 
     // dashboards
     if (p === "/dev" || p === "/developer") return serveStatic(res, path.join(PUB, "dev.html"), "no-cache");
-    if (p === "/brain") return serveStatic(res, path.join(PUB, "brain.html"), "no-cache");
+    // Nexus: the command center. The Brain now lives inside it (embedded), /hub and /brain point here.
+    if (p === "/nexus") return serveStatic(res, path.join(PUB, "nexus.html"), "no-cache");
+    if (p === "/hub") return res.writeHead(302, { location: "/nexus" }).end();
+    if (p === "/brain") {
+      if (url.searchParams.get("embed") === "1") return serveStatic(res, path.join(PUB, "brain.html"), "no-cache");
+      return res.writeHead(302, { location: "/nexus#brain" }).end();
+    }
     if (p === "/scan") return serveStatic(res, path.join(PUB, "scan.html"), "no-cache");
-    if (p === "/hub") return serveStatic(res, path.join(PUB, "hub.html"), "no-cache");
     // Home-page hero background (video + still). Served with byte ranges,
     // which Safari on iPhone needs before it will play a video at all.
     const mm = p.match(/^\/media\/((?:hero-bg|card-demo)\.(?:mp4|jpg))$/);

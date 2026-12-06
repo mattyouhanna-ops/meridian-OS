@@ -4,37 +4,40 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>The Brain</title>
-<meta name="theme-color" content="#0b0d1f">
+<meta name="theme-color" content="#030806">
 <link rel="icon" type="image/svg+xml" href="/brain-logo.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="/brain-favicon-32.png">
 <link rel="apple-touch-icon" href="/brain-apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="Brain">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="manifest" href="/brain.webmanifest">
+<script>if(/[?&]embed=1/.test(location.search))document.documentElement.classList.add("embed");</script>
 <style>
-  :root{--bg:#07040d;--text:#eef0f7;--muted:#9aa0b5;--line:#241f33;--panel:#0d0a16;--accent:#7cf5ff}
+  html.embed .brandrow{display:none}
+  html.embed #bar{background:none}
+  :root{--bg:#030806;--text:#eef0f7;--muted:#9aa0b5;--line:#13281c;--panel:#07110b;--accent:#3dff9a}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;overflow:hidden}
   #sky{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;
-    background:radial-gradient(1400px 900px at 50% 46%,#140a26 0%,#0a0618 55%,#05030c 100%)}
+    background:radial-gradient(1400px 900px at 50% 46%,#06180e 0%,#041009 55%,#020604 100%)}
   #sky.grabbing{cursor:grabbing}
   .label{font:600 12px/1 Arial,sans-serif;fill:#eef0f7;paint-order:stroke;stroke:#000;stroke-width:3.2px;stroke-linejoin:round;pointer-events:none;user-select:none}
   .rlabel{font:800 14px/1 Arial,sans-serif;letter-spacing:3px;pointer-events:none;user-select:none;opacity:.92}
   .glyph{font-size:19px;pointer-events:none;user-select:none;dominant-baseline:central;text-anchor:middle}
   .ndot{cursor:pointer}
   #bar{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;gap:10px;padding:12px 14px;z-index:5;
-    background:linear-gradient(180deg,rgba(7,4,13,.92),rgba(7,4,13,0));pointer-events:none}
+    background:linear-gradient(180deg,rgba(3,8,6,.92),rgba(3,8,6,0));pointer-events:none}
   .brandrow{display:flex;align-items:center;gap:9px;pointer-events:auto}
   .brandrow b{font:700 16px/1 Georgia,serif;letter-spacing:.3px;color:#fff}
-  .brandrow span{font:700 10px/1 Arial,sans-serif;letter-spacing:2px;text-transform:uppercase;color:#7cf5ff;opacity:.85}
-  .dotmk{width:11px;height:11px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff,#7cf5ff 55%,#3a7bff);box-shadow:0 0 12px #7cf5ff}
+  .brandrow span{font:700 10px/1 Arial,sans-serif;letter-spacing:2px;text-transform:uppercase;color:#3dff9a;opacity:.85}
+  .dotmk{width:11px;height:11px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff,#3dff9a 55%,#0f9d58);box-shadow:0 0 12px #3dff9a}
   .sp{flex:1}
-  .btn{pointer-events:auto;background:#140f22;border:1px solid var(--line);color:var(--text);
+  .btn{pointer-events:auto;background:#0a1a10;border:1px solid var(--line);color:var(--text);
     font:600 13px/1 Arial,sans-serif;padding:10px 14px;border-radius:11px;cursor:pointer;white-space:nowrap}
   .btn:hover{border-color:var(--accent)}
-  .btn.neon{background:linear-gradient(180deg,#19e7ff,#2b8cff);color:#04121a;border:0;font-weight:800;box-shadow:0 0 18px rgba(44,160,255,.5)}
+  .btn.neon{background:linear-gradient(180deg,#5dffb0,#12c46a);color:#02140a;border:0;font-weight:800;box-shadow:0 0 18px rgba(61,255,154,.45)}
   .btn.on{border-color:var(--accent);color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
-  .hint{position:fixed;bottom:14px;left:0;right:0;text-align:center;color:#6a6786;font:500 12px/1.4 Arial,sans-serif;pointer-events:none;z-index:4}
+  .hint{position:fixed;bottom:14px;left:0;right:0;text-align:center;color:#5d7a68;font:500 12px/1.4 Arial,sans-serif;pointer-events:none;z-index:4}
   #legend{position:fixed;left:14px;bottom:14px;z-index:5;display:flex;flex-direction:column;gap:6px;pointer-events:none}
   .lg{display:flex;align-items:center;gap:7px;font:700 11px/1 Arial,sans-serif;color:var(--muted);letter-spacing:.5px}
   .lg i{width:11px;height:11px;border-radius:50%;display:inline-block;box-shadow:0 0 8px currentColor}
@@ -45,35 +48,35 @@
   .ph .pg{font-size:26px}
   .ph .pt{flex:1;min-width:0}.ph .pt b{display:block;font:700 18px/1.2 Georgia,serif;overflow:hidden;text-overflow:ellipsis}
   .ph .pt small{font:700 10px/1 Arial,sans-serif;letter-spacing:1.5px;text-transform:uppercase}
-  .x{cursor:pointer;color:var(--muted);font-size:22px;line-height:1;padding:4px 8px;border-radius:8px}.x:hover{background:#1b1630;color:#fff}
+  .x{cursor:pointer;color:var(--muted);font-size:22px;line-height:1;padding:4px 8px;border-radius:8px}.x:hover{background:#0f2416;color:#fff}
   .pb{padding:16px 18px;overflow:auto;flex:1}
   label{display:block;font:700 11px/1 Arial,sans-serif;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}
-  input,select,textarea{width:100%;background:#0a0714;border:1px solid var(--line);border-radius:10px;color:var(--text);font:400 14px/1.4 Arial,sans-serif;padding:11px 12px;outline:none}
+  input,select,textarea{width:100%;background:#040b07;border:1px solid var(--line);border-radius:10px;color:var(--text);font:400 14px/1.4 Arial,sans-serif;padding:11px 12px;outline:none}
   input:focus,select:focus,textarea:focus{border-color:var(--accent)}
   textarea{resize:vertical;min-height:70px}
   .row2{display:flex;gap:10px}.row2>*{flex:1}
   .pf{display:flex;gap:8px;padding:14px 18px;border-top:1px solid var(--line)}.pf .btn{flex:1;text-align:center;justify-content:center}
   .view-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
-  .chip{display:inline-flex;align-items:center;gap:6px;background:#140f22;border:1px solid var(--line);border-radius:999px;padding:7px 12px;font:600 12px/1 Arial,sans-serif;color:var(--muted);cursor:pointer}
+  .chip{display:inline-flex;align-items:center;gap:6px;background:#0a1a10;border:1px solid var(--line);border-radius:999px;padding:7px 12px;font:600 12px/1 Arial,sans-serif;color:var(--muted);cursor:pointer}
   .chip:hover{border-color:var(--accent)}
   a.linkout{color:var(--accent);word-break:break-all;font:500 13px/1.5 Arial,sans-serif}
   .desc{color:#cdd0e0;font:400 14px/1.6 Georgia,serif;white-space:pre-wrap}
   .status-live{color:#58e39a}.status-building{color:#ffd166}.status-idea{color:var(--muted)}.status-paused{color:#b98db9}
-  .toast{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);background:#140f22;border:1px solid var(--accent);color:var(--accent);font:600 13px/1 Arial,sans-serif;padding:11px 16px;border-radius:12px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none}
+  .toast{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);background:#0a1a10;border:1px solid var(--accent);color:var(--accent);font:600 13px/1 Arial,sans-serif;padding:11px 16px;border-radius:12px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none}
   .toast.show{opacity:1}
-  .gate{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;text-align:center;padding:30px;z-index:40;background:radial-gradient(1000px 700px at 50% 45%,#140a26,#07040d)}
+  .gate{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;text-align:center;padding:30px;z-index:40;background:radial-gradient(1000px 700px at 50% 45%,#06180e,#030806)}
   .gate .dotmk{width:40px;height:40px;margin-bottom:4px}
   .gate b{font:700 24px/1.3 Georgia,serif;color:#fff}.gate p{color:var(--muted);max-width:320px;margin:0}
   .gate .gi{display:flex;gap:8px;width:280px;max-width:86vw}.gate input{text-align:center}
   .gate .err{color:#ff8a8a;font:600 12px/1 Arial,sans-serif;min-height:12px}
-  #book{position:fixed;inset:0;z-index:20;background:radial-gradient(1200px 800px at 50% 30%,#120a24,#07040d 70%);display:flex;flex-direction:column;transform:translateY(100%);transition:transform .26s cubic-bezier(.3,.7,.3,1)}
+  #book{position:fixed;inset:0;z-index:20;background:radial-gradient(1200px 800px at 50% 30%,#06180e,#030806 70%);display:flex;flex-direction:column;transform:translateY(100%);transition:transform .26s cubic-bezier(.3,.7,.3,1)}
   #book.open{transform:none}
   .bkhead{display:flex;align-items:center;gap:12px;padding:16px 18px;border-bottom:1px solid var(--line)}
   .bkhead .bg{font-size:24px}
   .bkhead b{font:700 20px/1 Georgia,serif;color:#fff}
-  .bkhead small{display:block;font:700 10px/1 Arial;letter-spacing:2px;text-transform:uppercase;color:#818cf8;margin-top:4px}
+  .bkhead small{display:block;font:700 10px/1 Arial;letter-spacing:2px;text-transform:uppercase;color:#3dff9a;margin-top:4px}
   .bkbody{flex:1;overflow:auto;padding:14px 16px 60px;max-width:760px;width:100%;margin:0 auto}
-  .sec{border:1px solid var(--line);border-radius:14px;margin-bottom:14px;overflow:hidden;background:#0b0816}
+  .sec{border:1px solid var(--line);border-radius:14px;margin-bottom:14px;overflow:hidden;background:#06100a}
   .sechd{display:flex;align-items:center;gap:10px;padding:14px 16px;cursor:pointer}
   .sechd .cv{color:#818cf8;font-size:13px;transition:transform .18s}
   .sec.open .sechd .cv{transform:rotate(90deg)}
@@ -84,7 +87,7 @@
   .ent{border-top:1px solid var(--line);padding:12px 0}
   .enthd{display:flex;align-items:center;gap:8px;cursor:pointer}
   .enthd .et{flex:1;font:700 15px/1.3 Arial;color:#cfd3e6}
-  .enthd .cv{color:#6a6786;font-size:12px;transition:transform .18s}
+  .enthd .cv{color:#5d7a68;font-size:12px;transition:transform .18s}
   .ent.open .enthd .cv{transform:rotate(90deg)}
   .entbody{display:none;margin-top:10px}
   .ent.open .entbody{display:block}
@@ -114,7 +117,7 @@
 <div id="bar">
   <div class="brandrow"><span class="dotmk"></span><div><b>The Brain</b><br><span>your command center</span></div></div>
   <div class="sp"></div>
-  <a class="btn" href="/scan" title="I.O. Decipher: scan handwritten notes into the Brain" style="text-decoration:none">📝 Notes</a>
+  <a class="btn" target="_top" href="/scan" title="I.O. Decipher: scan handwritten notes into the Brain" style="text-decoration:none">📝 Notes</a>
   <button class="btn" id="bookBtn" title="Your playbook">📖 Playbook</button>
   <button class="btn" id="nextBtn" title="Where to go from here">🧭 What's next</button>
   <button class="btn" id="connectBtn" title="Wire two nodes together">🔗 Connect</button>
@@ -266,7 +269,7 @@ function saveLayout(){ clearTimeout(layoutTimer); layoutTimer=setTimeout(()=>{ a
 $("#connectBtn").onclick=()=>setConnect(!connectMode);
 function setConnect(on){ connectMode=on;connectFirst=null; $("#connectBtn").classList.toggle("on",on);
   $("#hint").textContent=on?"Connect mode: tap one node, then another. Tap the background to stop.":"Drag to move · scroll to zoom · tap a node to open it"; }
-function pickConnect(n){ if(!connectFirst){ connectFirst=n; n._core.setAttribute("stroke","#7cf5ff"); toast("Now tap the node to connect to "+n.title); return; }
+function pickConnect(n){ if(!connectFirst){ connectFirst=n; n._core.setAttribute("stroke","#3dff9a"); toast("Now tap the node to connect to "+n.title); return; }
   if(connectFirst.id===n.id)return;
   api("/api/brain/link",{method:"POST",body:JSON.stringify({a:connectFirst.id,b:n.id})}).then(()=>{ L.push({a:connectFirst.id,b:n.id}); build(); toast("Wired."); setConnect(false); }); }
 
@@ -276,8 +279,8 @@ function openNode(n){ if(n.id==="academy"){ renderBook(); $("#book").classList.a
   $("#panelInner").innerHTML=`
     <div class="ph"><span class="pg">${isCore?"🧠":r.glyph}</span><div class="pt"><b>${esc(n.title)}</b><small style="color:${isCore?'#fff':r.color}">${isCore?"The center":r.label+" · <span class='status-"+n.status+"'>"+(STATUS_LABELS[n.status]||n.status)+"</span>"}</small></div><span class="x" id="pClose">✕</span></div>
     <div class="pb">
-      ${n.desc?`<div class="desc">${esc(n.desc)}</div>`:'<div class="desc" style="color:#6a6786">No description yet.</div>'}
-      ${n.next?`<div style="margin-top:14px;padding:12px 14px;border:1px solid #1e3a44;border-radius:12px;background:rgba(124,245,255,.06)"><div style="color:#7cf5ff;font:700 10px/1 Arial;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:5px">Next step</div><div class="desc" style="font-size:14px;margin:0">${esc(n.next)}</div></div>`:""}
+      ${n.desc?`<div class="desc">${esc(n.desc)}</div>`:'<div class="desc" style="color:#5d7a68">No description yet.</div>'}
+      ${n.next?`<div style="margin-top:14px;padding:12px 14px;border:1px solid #1e3a44;border-radius:12px;background:rgba(124,245,255,.06)"><div style="color:#3dff9a;font:700 10px/1 Arial;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:5px">Next step</div><div class="desc" style="font-size:14px;margin:0">${esc(n.next)}</div></div>`:""}
       ${n.url?`<label>Link</label><a class="linkout" href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.url)} ↗</a>`:""}
       ${n.notes?`<label>Notes</label><div class="desc" style="font-size:13px">${esc(n.notes)}</div>`:""}
       <div class="view-actions">
@@ -307,7 +310,7 @@ $("#nextBtn").onclick=openNext;
 function openNext(){
   const m=nextMoves();
   const focus=m[0];
-  const rows=m.slice(0,12).map((x,i)=>{ const c=x.n?col(x.n):(REGIONS[x.region]||{}).color||"#7cf5ff";
+  const rows=m.slice(0,12).map((x,i)=>{ const c=x.n?col(x.n):(REGIONS[x.region]||{}).color||"#3dff9a";
     return `<div class="mv" data-i="${i}" style="display:flex;gap:11px;align-items:flex-start;padding:12px 12px;border:1px solid var(--line);border-radius:12px;margin-bottom:9px;cursor:pointer;background:#0b0814">
       <span style="width:9px;height:9px;border-radius:50%;background:${c};box-shadow:0 0 8px ${c};margin-top:4px;flex:none"></span>
       <div style="min-width:0"><div style="font:700 14px/1.3 Arial;color:#eef0f7">${esc(x.t)}</div><div style="font:400 13px/1.45 Arial;color:#9aa0b5;margin-top:2px">${esc(x.s)}</div></div></div>`; }).join("");
@@ -315,10 +318,10 @@ function openNext(){
     <div class="ph"><span class="pg">🧭</span><div class="pt"><b>What's next</b><small style="color:var(--accent)">where to go from here</small></div><span class="x" id="pClose">✕</span></div>
     <div class="pb">
       ${focus?`<div style="padding:14px 16px;border:1px solid #1e3a44;border-radius:14px;background:linear-gradient(180deg,rgba(124,245,255,.1),rgba(124,245,255,.03));margin-bottom:16px">
-        <div style="color:#7cf5ff;font:800 10px/1 Arial;letter-spacing:2px;text-transform:uppercase;margin-bottom:6px">Do this now</div>
+        <div style="color:#3dff9a;font:800 10px/1 Arial;letter-spacing:2px;text-transform:uppercase;margin-bottom:6px">Do this now</div>
         <div style="font:700 16px/1.35 Georgia,serif;color:#fff">${esc(focus.t)}</div>
         <div style="color:#b9bdd0;font:400 13px/1.5 Arial;margin-top:5px">${esc(focus.s)}</div>
-      </div>`:'<div class="desc" style="color:#6a6786">You are all caught up. Add something new or set a next step on a node.</div>'}
+      </div>`:'<div class="desc" style="color:#5d7a68">You are all caught up. Add something new or set a next step on a node.</div>'}
       ${m.length>1?'<label>Then</label>':""}
       ${rows}
     </div>`;
@@ -336,7 +339,7 @@ function formPanel(n){ const isNew=!n, isCore=n&&n.region==="core";
         <div><label>Status</label><select id="fStatus">${Object.keys(STATUS_LABELS).map(k=>`<option value="${k}" ${n&&n.status===k?"selected":(!n&&k==="idea"?"selected":"")}>${STATUS_LABELS[k]}</option>`).join("")}</select></div>
       </div>`}
       <label>What is it</label><textarea id="fDesc" maxlength="2000" placeholder="One or two lines.">${n?esc(n.desc||""):""}</textarea>
-      ${isCore?"":`<label>Next step <span style="color:#7cf5ff;font-weight:600;text-transform:none;letter-spacing:0">(what moves this forward)</span></label><input id="fNext" maxlength="300" value="${n?esc(n.next||""):""}" placeholder="e.g. point the domain, write 5 playbooks">`}
+      ${isCore?"":`<label>Next step <span style="color:#3dff9a;font-weight:600;text-transform:none;letter-spacing:0">(what moves this forward)</span></label><input id="fNext" maxlength="300" value="${n?esc(n.next||""):""}" placeholder="e.g. point the domain, write 5 playbooks">`}
       <label>Link (optional)</label><input id="fUrl" maxlength="400" value="${n?esc(n.url||""):""}" placeholder="https://...">
       <label>Notes (optional)</label><textarea id="fNotes" maxlength="4000" placeholder="Anything to remember.">${n?esc(n.notes||""):""}</textarea>
     </div>
@@ -362,7 +365,7 @@ $("#bookBtn").onclick=()=>{ renderBook(); $("#book").classList.add("open"); };
 $("#bookClose").onclick=()=>$("#book").classList.remove("open");
 function renderBook(){
   const wrap=$("#bkBody");
-  if(!PB.length){ wrap.innerHTML=`<div class="desc" style="color:#6a6786;padding:18px 4px">Your playbook is empty. Add your first section below.</div>`; }
+  if(!PB.length){ wrap.innerHTML=`<div class="desc" style="color:#5d7a68;padding:18px 4px">Your playbook is empty. Add your first section below.</div>`; }
   else {
     wrap.innerHTML=PB.map((s,si)=>`
       <div class="sec ${s._open?'open':''}" data-si="${si}">
@@ -373,7 +376,7 @@ function renderBook(){
             <div class="ent ${e._open?'open':''}" data-ei="${ei}">
               <div class="enthd"><span class="cv">▶</span><span class="et">${esc(e.title)}</span></div>
               <div class="entbody">
-                <div class="desc">${e.body?esc(e.body):'<span style="color:#6a6786">Empty.</span>'}</div>
+                <div class="desc">${e.body?esc(e.body):'<span style="color:#5d7a68">Empty.</span>'}</div>
                 <div class="minirow"><span class="chip entedit">✏️ Edit</span><span class="chip entdel">🗑 Remove</span></div>
               </div>
             </div>`).join("")}
