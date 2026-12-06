@@ -1543,12 +1543,12 @@ function renderClients(){
   box.innerHTML=list.map(clientHtml).join('');
 }
 function clientHtml(p){
-  const tok=p.tok, open=OPEN.has(tok), paused=p.paused||!p.active;
+  const tok=p.tok, open=OPEN.has(tok), off=p.active===false, pausedSoft=(p.paused===true)&&!off, paused=p.paused||!p.active;
   const chips=p.deals.slice(0,3).map(d=>'<span class="sp '+(d.type==='sold'?'st-sold':'st-quoted')+'">'+(d.type==='sold'?'Sold':'Quoted')+(d.product?' · '+esc(d.product):'')+(d.premium?' · '+money(annual(d))+'/yr':'')+'</span>').join('');
   const meta=p.manual?('Tracked visitor'+(p.fromVisit&&p.fromVisit.place?' · '+esc(p.fromVisit.place):'')):((p.views||0)+' open'+(p.views===1?'':'s')+' · last '+ago(p.lastViewed)+(p.seen&&p.seen.length?'':''));
   const fu=needsFollow(p);
   const due=remDue(p);
-  let h='<div class="cl '+(open?'open':'')+(fu||due?' fu':'')+'" data-tok="'+tok+'"><div class="clh" data-act="toggle"><div class="av">'+esc(initials(p.name))+((fu||due)?'<span class="fudot'+(due?' remind':'')+'" title="'+(due?'Reminder due':'Opened 2+ times, no quote yet')+'"></span>':'')+'</div><div class="clm"><h3>'+esc(p.name)+(due?' <span class="sp rem-sp">Follow up due</span>':(fu?' <span class="sp follow-sp">Follow up</span>':''))+(paused&&!p.manual?' <span class="sp st-new" style="font-size:10px;padding:2px 8px">Paused</span>':'')+'</h3><div class="meta">'+meta+(p.phone?' · '+esc(p.phone):'')+'</div>'+(chips?'<div class="dealchips">'+chips+'</div>':'')+'</div><span class="sp '+ST[p.status].c+'">'+ST[p.status].l+'</span><span class="chev">▾</span></div>';
+  let h='<div class="cl '+(open?'open':'')+(fu||due?' fu':'')+'" data-tok="'+tok+'"><div class="clh" data-act="toggle"><div class="av">'+esc(initials(p.name))+((fu||due)?'<span class="fudot'+(due?' remind':'')+'" title="'+(due?'Reminder due':'Opened 2+ times, no quote yet')+'"></span>':'')+'</div><div class="clm"><h3>'+esc(p.name)+(due?' <span class="sp rem-sp">Follow up due</span>':(fu?' <span class="sp follow-sp">Follow up</span>':''))+(!p.manual&&off?' <span class="sp" style="font-size:10px;padding:2px 8px;background:#3a1416;color:#ff6b6b">Off</span>':(!p.manual&&pausedSoft?' <span class="sp st-new" style="font-size:10px;padding:2px 8px">Paused</span>':''))+'</h3><div class="meta">'+meta+(p.phone?' · '+esc(p.phone):'')+'</div>'+(chips?'<div class="dealchips">'+chips+'</div>':'')+'</div><span class="sp '+ST[p.status].c+'">'+ST[p.status].l+'</span><span class="chev">▾</span></div>';
   if(open){
     h+='<div class="cld">';
     h+='<div class="sec">Status</div><div class="seglist">'+Object.keys(ST).map(k=>'<button class="'+(p.status===k?'on ':'')+ST[k].c+'" data-act="status" data-v="'+k+'">'+ST[k].l+'</button>').join('')+'</div>';
@@ -1578,7 +1578,7 @@ function clientHtml(p){
     }
     h+='<div class="sec">Link</div>';
     if(p.manual) h+='<p class="muted">Added from your click log. No private link for this person.</p><div class="acts" style="margin-top:8px"><button class="btn sm danger" data-act="del">Delete</button></div>';
-    else h+='<div class="link-url">'+esc(location.origin+AB+'/?k='+tok)+'</div><p class="muted" style="margin-bottom:8px">'+(p.places||0)+' device/place'+((p.places||0)===1?'':'s')+' · created '+new Date(p.created).toLocaleDateString()+'</p><div class="acts"><button class="btn sm" data-act="send">📤 Send</button><button class="btn sm ghost" data-act="copy">Copy link</button><button class="btn sm ghost" data-act="pv">👁 See what they see</button><button class="btn sm '+(paused?'':'warn')+'" data-act="pause">'+(paused?'Give access':'Pause')+'</button><button class="btn sm danger" data-act="del">Delete</button></div>';
+    else h+='<div class="link-url">'+esc(location.origin+AB+'/?k='+tok)+'</div><p class="muted" style="margin-bottom:8px">'+(p.places||0)+' device/place'+((p.places||0)===1?'':'s')+' · created '+new Date(p.created).toLocaleDateString()+'</p><div class="acts">'+(off?('<button class="btn sm" data-act="off">Turn back on</button><button class="btn sm ghost" data-act="copy">Copy link</button><button class="btn sm danger" data-act="del">Delete</button>'):('<button class="btn sm" data-act="send">📤 Send</button><button class="btn sm ghost" data-act="copy">Copy link</button><button class="btn sm ghost" data-act="pv">👁 See what they see</button><button class="btn sm '+(pausedSoft?'':'warn')+'" data-act="pause">'+(pausedSoft?'Give access':'Pause')+'</button><button class="btn sm danger" data-act="off">Turn off</button><button class="btn sm danger" data-act="del">Delete</button>'))+'</div>';
     h+='</div>';
   }
   return h+'</div>';
@@ -1608,6 +1608,7 @@ $('clientList').addEventListener('click',async e=>{
   if(act==='send'){ sendLink(location.origin+AB+'/?k='+tok,p.name,p.phone); return; }
   if(act==='copy'){ navigator.clipboard.writeText(location.origin+AB+'/?k='+tok).then(()=>toast('Link copied')).catch(()=>toast('Press and hold the link to copy')); return; }
   if(act==='pause'){ const paused=p.paused||!p.active; if(await patchLink(tok,{paused:!paused,active:true})){ renderClients(); toast(paused?'Access given back':'Paused'); } return; }
+  if(act==='off'){ const turningOff=p.active!==false; if(turningOff&&!confirm('Turn off '+p.name+"'s card? Their link goes dark until you turn it back on. Their notes and history stay.")) return; if(await patchLink(tok,{active:!turningOff,paused:false})){ renderClients(); toast(turningOff?('Card turned off for '+p.name):('Card back on for '+p.name)); } return; }
   if(act==='del'){ if(!confirm('Delete '+p.name+'? This removes their link and everything logged for them.')) return; const r=await (await api(AB+'/api/admin/links/'+tok,{method:'DELETE'})).json(); if(r.links){ S.links=r.links; OPEN.delete(tok); renderClients(); loadActivity(); toast('Deleted'); } return; }
   if(act==='pv'){ window.open(location.origin+AB+'/?k='+tok,'_blank'); return; }
   if(act==='tagadd'){ const inp=card.querySelector('.tagin'); const v=(inp.value||'').trim(); if(!v) return; const tags=[...(p.tags||[]),v]; if(await patchLink(tok,{tags})) renderClients(); return; }
