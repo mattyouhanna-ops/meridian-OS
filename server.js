@@ -270,6 +270,29 @@ function brainData() {
     store.brain.mig.nexusProjectsV1 = true;
     save();
   }
+  // One-time (Dec 2026, Nexus v2): starter metrics + prioritized checklist per project. Editable in Nexus.
+  if (!store.brain.mig.nexusTrackV1) {
+    const M = (name, unit, kind) => ({ id: crypto.randomBytes(4).toString("hex"), name, unit, kind });
+    const T = (text, pri) => ({ id: crypto.randomBytes(5).toString("hex"), text, pri, done: false, doneAt: 0, due: 0, createdAt: Date.now() });
+    const plan = {
+      iocard: { tasks: [T("Update to TestFlight build 13, allow notifications, and test a lead push", 1), T("Fill the App Store listing (screenshots, description, privacy) and submit", 2), T("Turn Stripe from test to live when ready to launch", 3)] },
+      pulse: { metrics: [M("Posts published", "#", "sum"), M("Views", "#", "sum"), M("Followers", "#", "level"), M("Engagement rate", "%", "level")], tasks: [T("Finish the small tweaks", 3)] },
+      decipher: { tasks: [T("Finish the final tweaks", 2)] },
+      liquor: { metrics: [M("Sales", "$", "sum"), M("Transactions", "#", "sum"), M("Average ticket", "$", "level"), M("Inventory spend", "$", "sum")], tasks: [T("Open the business bank account", 1)] },
+      charging: { metrics: [M("Revenue", "$", "sum"), M("Machines placed", "#", "level"), M("Vends and charges", "#", "sum"), M("Repair and restock cost", "$", "sum")], tasks: [T("Fix up the first machines", 2), T("Line up the first shop locations", 2)] },
+      arcanum: { metrics: [M("Revenue", "$", "sum"), M("Orders", "#", "sum"), M("Store visits", "#", "sum"), M("Ad spend", "$", "sum")], tasks: [T("Finish the small tweaks", 3)] },
+      osc: { metrics: [M("Followers", "#", "level"), M("Views", "#", "sum"), M("Posts", "#", "sum")] },
+    };
+    for (const [id, p] of Object.entries(plan)) {
+      const RX = { iocard: /ingenium one card|meridian os card/i, pulse: /pulse/i, decipher: /decipher/i, liquor: /liquor/i, charging: /charging|vending/i, arcanum: /arcanum/i, osc: /onlyscreencrusader/i };
+      const n = store.brain.nodes.find((x) => x.id === id) || (id === "iocard" && store.brain.nodes.find((x) => x.id === "card")) || store.brain.nodes.find((x) => x.region !== "core" && RX[id].test(x.title || ""));
+      if (!n) continue;
+      if (p.metrics && !(n.metrics || []).length) n.metrics = p.metrics;
+      if (p.tasks && !(n.tasks || []).length) n.tasks = p.tasks;
+    }
+    store.brain.mig.nexusTrackV1 = true;
+    save();
+  }
   // One-time: refresh tonalities to the version with a how-to on each. Runs once.
   store.brain.mig ||= {};
   if (!store.brain.mig.tonHowToV1) {
@@ -348,6 +371,41 @@ async function handleBrain(sub, method, body, req) {
     }
     save();
     return { status: 200, data: { ok: true, node } };
+  }
+  // Per-project checklist + analytics (stored on the Brain node)
+  if (sub === "node/tasks" && method === "POST") {
+    const node = brainData().nodes.find((n) => n.id === String(body.id || ""));
+    if (!node) return { status: 404, data: { error: "Project not found" } };
+    node.tasks = (Array.isArray(body.tasks) ? body.tasks : []).slice(0, 300).map((t) => ({
+      id: str(t.id, 24) || crypto.randomBytes(5).toString("hex"), text: str(t.text, 240) || "Untitled",
+      pri: [1, 2, 3, 4].includes(Number(t.pri)) ? Number(t.pri) : 3, done: !!t.done,
+      doneAt: t.done ? (Number(t.doneAt) || Date.now()) : 0, due: Number(t.due) || 0, createdAt: Number(t.createdAt) || Date.now(),
+    }));
+    node.updatedAt = Date.now(); save();
+    return { status: 200, data: { ok: true, tasks: node.tasks } };
+  }
+  if (sub === "node/metrics" && method === "POST") {
+    const node = brainData().nodes.find((n) => n.id === String(body.id || ""));
+    if (!node) return { status: 404, data: { error: "Project not found" } };
+    node.metrics = (Array.isArray(body.metrics) ? body.metrics : []).slice(0, 12).map((m) => ({
+      id: str(m.id, 24) || crypto.randomBytes(4).toString("hex"), name: str(m.name, 40) || "Metric",
+      unit: ["$", "#", "%"].includes(m.unit) ? m.unit : "#", kind: m.kind === "level" ? "level" : "sum",
+    }));
+    const ids = new Set(node.metrics.map((m) => m.id));
+    node.log = (node.log || []).filter((e) => ids.has(e.m));
+    save();
+    return { status: 200, data: { ok: true, metrics: node.metrics, log: node.log } };
+  }
+  if (sub === "node/log" && method === "POST") {
+    const node = brainData().nodes.find((n) => n.id === String(body.id || ""));
+    if (!node) return { status: 404, data: { error: "Project not found" } };
+    node.log ||= [];
+    if (body.remove) { node.log = node.log.filter((e) => e.id !== String(body.remove)); save(); return { status: 200, data: { ok: true, log: node.log } }; }
+    if (!(node.metrics || []).some((m) => m.id === body.m)) return { status: 400, data: { error: "Unknown metric" } };
+    const v = Number(body.v); if (!Number.isFinite(v)) return { status: 400, data: { error: "Enter a number" } };
+    node.log.unshift({ id: crypto.randomBytes(5).toString("hex"), m: String(body.m), v, t: Number(body.t) || Date.now(), note: str(body.note, 120) });
+    node.log = node.log.slice(0, 3000); save();
+    return { status: 200, data: { ok: true, log: node.log } };
   }
   if (sub === "node/delete" && method === "POST") {
     const b = brainData();
@@ -1440,12 +1498,14 @@ function nexusAnalytics() {
     accounts.push({ id: ag.id, name: ag.name, plan, seats, mrr, licensed: agencyLicensed(ag), daysLeft: licenseDaysLeft(ag), createdAt: ag.createdAt || 0, trial: !!ag.plan && !paying });
   }
   const mrr = Object.values(byPlan).reduce((n, b) => n + b.mrr, 0);
+  const scans = days.map((x) => ({ d: x.d, v: 0 }));
+  try { for (const n of (listNotes().data.notes || [])) { const i = Math.floor((Number(n.createdAt) - t0) / DAY); if (i >= 0 && i < DAYS) scans[i].v++; } } catch {}
   leads.sort((x, y) => (y.t || 0) - (x.t || 0));
   agentsBoard.sort((x, y) => (y.ap - x.ap) || (y.leads - x.leads) || (y.views - x.views));
   return {
     days: days.map((x) => ({ ...x, ap: Math.round(x.ap) })),
     totals: { views: viewsAll, leads: leadsAll, sold: soldAll, ap: Math.round(apAll), mrr, arr: mrr * 12, conversion: viewsAll ? +(leadsAll / viewsAll * 100).toFixed(1) : 0, close: leadsAll ? +(soldAll / leadsAll * 100).toFixed(1) : 0 },
-    byPlan, accounts, products, statuses, leads: leads.slice(0, 500), board: agentsBoard.slice(0, 25),
+    byPlan, accounts, products, statuses, scans, leads: leads.slice(0, 500), board: agentsBoard.slice(0, 25),
   };
 }
 

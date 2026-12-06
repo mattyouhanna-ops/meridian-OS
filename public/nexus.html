@@ -236,6 +236,38 @@ select.sel:focus{outline:none;border-color:var(--line2)}
 .fld textarea{min-height:80px;resize:vertical}
 @media (max-width:900px){.pglance{grid-template-columns:1fr 1fr}}
 
+.task{display:flex;align-items:center;gap:11px;padding:10px 0;border-top:1px solid var(--line);transition:opacity .35s,transform .35s var(--ease)}
+.task:first-child{border-top:0}
+.task .ck{all:unset;cursor:pointer;width:20px;height:20px;border-radius:7px;border:1.5px solid var(--line2);display:grid;place-items:center;flex:none;transition:all .25s var(--ease)}
+.task .ck svg{width:12px;height:12px;stroke:#02140a;fill:none;stroke-width:3.2;opacity:0;transform:scale(.4);transition:all .25s var(--ease)}
+.task .ck:hover{border-color:var(--g);box-shadow:0 0 10px rgba(61,255,154,.35)}
+.task.done .ck{background:var(--g);border-color:var(--g);box-shadow:0 0 12px rgba(61,255,154,.5)}
+.task.done .ck svg{opacity:1;transform:none}
+.task.done .tx b{text-decoration:line-through;color:var(--muted)}
+.task.pop{opacity:.35;transform:translateX(8px)}
+.task .tx{flex:1;min-width:0;cursor:pointer}.task .tx b{display:block;font-size:13px;font-weight:600;line-height:1.35}
+.task .tx span{display:inline-block;color:var(--muted);font-size:11.5px;margin-right:8px}.task .tx span.late{color:var(--bad)}
+.task .pri{all:unset;cursor:pointer;font:700 10px/1 var(--sans);letter-spacing:.6px;text-transform:uppercase;padding:5px 8px;border-radius:7px;border:1px solid;flex:none;transition:transform .2s}
+.task .pri:hover{transform:scale(1.06)}
+.del{all:unset;cursor:pointer;width:24px;height:24px;border-radius:7px;display:grid;place-items:center;opacity:.5;transition:all .2s;flex:none}
+.del svg{width:13px;height:13px;stroke:var(--muted);fill:none;stroke-width:2}.del:hover{opacity:1;background:rgba(255,107,107,.1)}.del:hover svg{stroke:var(--bad)}
+.addt{display:flex;gap:8px;flex-wrap:wrap}.addt input:not([type=date]){flex:1;min-width:150px;background:rgba(0,0,0,.35);border:1px solid var(--line);color:var(--text);font:13.5px var(--sans);padding:10px 12px;border-radius:10px;outline:none}
+.addt input:focus{border-color:var(--g)}
+.addt input[type=date]{color-scheme:dark;background:rgba(0,0,0,.35);border:1px solid var(--line);color:var(--text);font:600 12.5px var(--sans);padding:9px 11px;border-radius:10px;outline:none}
+.addt input[type=date]:focus{border-color:var(--g)}
+.donebox{margin-top:16px}.donebox summary{cursor:pointer;font:700 10.5px/1 var(--sans);letter-spacing:1.6px;text-transform:uppercase;color:var(--dim);padding:8px 0;list-style:none}
+.donebox summary::before{content:"▸ ";color:var(--g)}.donebox[open] summary::before{content:"▾ "}
+.dtabs{margin:14px 22px 0;display:flex}.dtabs button{flex:1;text-align:center}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mt{all:unset;cursor:pointer;padding:12px 13px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.25);transition:all .25s var(--ease)}
+.mt:hover{border-color:var(--line2)}.mt.on{border-color:var(--g);box-shadow:0 0 0 1px var(--g) inset,0 0 18px rgba(61,255,154,.18)}
+.mt > span{display:block;font-size:11.5px;color:var(--muted);font-weight:600}.mt .auto{font-style:normal;font-size:9.5px;color:var(--g);border:1px solid var(--line2);border-radius:5px;padding:1px 4px;margin-left:3px}
+.mt b{display:block;font:700 19px/1 var(--mono);margin:8px 0 6px}.mt small{font-size:11px;color:var(--dim)}
+.mchart{position:relative;height:170px}
+.lrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:12.5px}.lrow span{color:var(--muted)}.lrow b{margin-left:auto;font-family:var(--mono)}
+.pm{display:flex;align-items:baseline;gap:8px;font-size:11.5px}.pm span:first-child{color:var(--muted)}.pm b{font:700 15px var(--mono)}
+.tp{display:flex;align-items:center;gap:8px;font:600 10.5px var(--mono);color:var(--dim)}.tp .bar{flex:1;height:4px;border-radius:3px;background:rgba(61,255,154,.07);overflow:hidden}.tp .bar i{display:block;height:100%;width:0;background:var(--g);transition:width 1s var(--ease)}
+
 /* brain */
 .brainwrap{position:relative;height:calc(100vh - 150px);min-height:520px;border-radius:var(--r);overflow:hidden;border:1px solid var(--line2);box-shadow:0 0 60px -20px rgba(61,255,154,.35)}
 .brainwrap iframe{width:100%;height:100%;border:0;display:block;background:#030806}
@@ -390,6 +422,8 @@ select.sel:focus{outline:none;border-color:var(--line2)}
       <div class="card" style="margin-top:16px">
         <div class="ch"><div><h3>Projects at a glance</h3><small>Everything you're building, from the Brain and the roadmap</small></div><div class="sp"></div><button class="btn sm" data-jump="projects">Open projects</button></div>
         <div class="pglance" id="pGlance"></div>
+        <div class="sec-t" style="margin:18px 0 6px">Top priorities</div>
+        <div id="topPri"></div>
       </div>
       <div class="grid g2" style="margin-top:16px">
         <div class="card">
@@ -461,10 +495,11 @@ select.sel:focus{outline:none;border-color:var(--line2)}
           <div class="pgrid" id="pGrid"></div>
         </div>
         <div class="card">
-          <div class="ch"><div><h3>Progress by area</h3><small>Roadmap items done vs total</small></div></div>
+          <div class="ch"><div><h3>Priorities</h3><small>Every open task, most important first</small></div></div>
+          <div id="nextList" style="max-height:520px;overflow:auto;margin-right:-8px;padding-right:8px"></div>
+          <div class="ch" style="margin:22px 0 12px"><div><h3>Progress by area</h3><small>Roadmap items done vs total</small></div></div>
           <div id="areaProg"></div>
-          <div class="ch" style="margin:22px 0 12px"><div><h3>Up next</h3><small>Next steps you set on each project</small></div></div>
-          <div id="nextList"></div>
+
         </div>
       </div>
     </section>
@@ -773,54 +808,151 @@ function openPerson(id){
 /* ---------- projects ---------- */
 const REG={apps:["Apps","#2dd4bf"],knowledge:["Knowledge","#818cf8"],content:["Content","#fb7185"],growth:["Growth","#4ade80"],ideas:["Ideas","#fb923c"]};
 const PST={live:["Live","b-quoted"],building:["Building","b-warn"],idea:["Idea","b-dim"],paused:["Paused","b-off"]};
+const PRI={1:["Urgent","#ff6b6b"],2:["High","#ffcc4d"],3:["Medium","#3dff9a"],4:["Low","#7f9b8b"]};
 const projects=()=>(BR.nodes||[]).filter(n=>n.region!=="core");
+const openTasks=n=>(n.tasks||[]).filter(t=>!t.done).sort((a,b)=>a.pri-b.pri||(a.due||9e15)-(b.due||9e15)||a.createdAt-b.createdAt);
+function allTasks(){ const out=[]; projects().forEach(n=>openTasks(n).forEach(t=>out.push({t,n}))); return out.sort((a,b)=>a.t.pri-b.t.pri||(a.t.due||9e15)-(b.t.due||9e15)||a.t.createdAt-b.t.createdAt) }
+const autoOf=n=>/^(card|iocard)$/.test(n.id)||/ingenium one card/i.test(n.title)?"card":/decipher/i.test(n.title)?"decipher":"";
+const ufmt=u=>u==="$"?money:u==="%"?(v=>(+v).toFixed(1)+"%"):fmt;
+function metricsFor(n){ const a=autoOf(n), list=[];
+  if(a==="card") [["views","Card views","#"],["leads","Leads","#"],["sold","Policies sold","#"],["ap","Premium sold","$"]].forEach(([k,l,u])=>list.push({id:"auto:"+k,name:l,unit:u,kind:"sum",auto:true}));
+  if(a==="decipher") list.push({id:"auto:scans",name:"Notes scanned",unit:"#",kind:"sum",auto:true});
+  return list.concat(n.metrics||[]) }
+function seriesFor(n,m){ const D=days(); if(!D.length) return [];
+  if(m.auto){ const k=m.id.slice(5); return k==="scans"?(AN.scans||[]).map(x=>({d:x.d,v:x.v})):D.map(x=>({d:x.d,v:x[k]||0})) }
+  const DAY=864e5, t0=D[0].d, out=D.map(x=>({d:x.d,v:0})), log=(n.log||[]).filter(e=>e.m===m.id);
+  if(m.kind==="sum"){ log.forEach(e=>{ const i=Math.floor((e.t-t0)/DAY); if(i>=0&&i<out.length) out[i].v+=e.v }); return out }
+  const asc=[...log].sort((a,b)=>a.t-b.t); let j=0,last=0; const before=asc.filter(e=>e.t<t0); if(before.length) last=before[before.length-1].v;
+  return out.map(p=>{ while(j<asc.length&&asc[j].t<p.d+DAY){ if(asc[j].t>=t0) last=asc[j].v; j++ } return {d:p.d,v:last} }) }
+function summary(n,m){ const s=seriesFor(n,m), f=ufmt(m.unit);
+  if(m.kind==="level"){ const cur=s.length?s[s.length-1].v:0, prev=s.length>30?s[s.length-31].v:0, ch=cur-prev; return {val:f(cur),sub:"latest",dl:prev?{t:(ch>=0?"+":"")+f(ch).replace("$-","-$"),c:ch>0?"up":ch<0?"dn":"fl"}:null} }
+  const cur=s.slice(-30).reduce((a,b)=>a+b.v,0), prev=s.slice(-60,-30).reduce((a,b)=>a+b.v,0);
+  return {val:f(cur),sub:"last 30 days",dl:prev?{t:(cur>=prev?"+":"")+Math.round((cur-prev)/prev*100)+"%",c:cur>prev?"up":cur<prev?"dn":"fl"}:(cur?{t:"New",c:"up"}:null)} }
+
+function taskRow(t,n,showProj){ const p=PRI[t.pri]; return `<div class="task ${t.done?"done":""}" data-tid="${t.id}" data-pid="${n.id}">
+  <button class="ck" title="${t.done?"Mark not done":"Mark done"}"><svg viewBox="0 0 24 24"><use href="#i-check"/></svg></button>
+  <div class="tx"><b>${esc(t.text)}</b>${showProj?`<span>${esc(n.title)}</span>`:""}${t.due?`<span class="${!t.done&&t.due<Date.now()?"late":""}">Due ${new Date(t.due).toLocaleDateString("en-US",{month:"short",day:"numeric"})}</span>`:""}</div>
+  <button class="pri" title="Change priority" style="color:${p[1]};border-color:${p[1]}44;background:${p[1]}14">${p[0]}</button>
+  ${showProj?"":`<button class="del" title="Remove"><svg viewBox="0 0 24 24"><use href="#i-x"/></svg></button>`}</div>` }
+async function saveTasks(n){ const j=await (await api("/api/brain/node/tasks",{method:"POST",body:JSON.stringify({id:n.id,tasks:n.tasks||[]})})).json().catch(()=>({})); if(j.ok) n.tasks=j.tasks; else toast(j.error||"Could not save"); return j.ok }
+function bindTasks(root,after){ root.querySelectorAll(".task").forEach(el=>{ const n=projects().find(x=>x.id===el.dataset.pid), t=n&&(n.tasks||[]).find(x=>x.id===el.dataset.tid); if(!t) return;
+  el.querySelector(".ck").onclick=async e=>{ e.stopPropagation(); t.done=!t.done; t.doneAt=t.done?Date.now():0; el.classList.toggle("done",t.done); if(t.done) el.classList.add("pop"); await saveTasks(n); setTimeout(()=>{ renderProjects(); after&&after() },t.done?420:0); if(t.done) toast("Done: "+t.text.slice(0,40)) };
+  el.querySelector(".pri").onclick=async e=>{ e.stopPropagation(); t.pri=t.pri%4+1; await saveTasks(n); renderProjects(); after&&after() };
+  const d=el.querySelector(".del"); if(d) d.onclick=async e=>{ e.stopPropagation(); n.tasks=n.tasks.filter(x=>x!==t); await saveTasks(n); renderProjects(); after&&after() };
+  el.querySelector(".tx").onclick=()=>{ if(root.id!=="pTasks") openProject(n.id,"tasks") } }) }
+
 function renderProjects(){
-  const P=projects(), plans=HUB.plans||[], c=k=>P.filter(n=>n.status===k).length;
-  const done=plans.filter(p=>p.status==="done").length, pct=plans.length?Math.round(done/plans.length*100):0;
-  $("#ctProj").textContent=c("building");
-  $("#pGlance").innerHTML=[["Projects",P.length,100],["Building",c("building"),P.length?c("building")/P.length*100:0],["Live",c("live"),P.length?c("live")/P.length*100:0],["Roadmap done",pct+"%",pct]]
+  const P=projects(), plans=HUB.plans||[], c=k=>P.filter(n=>n.status===k).length, AT=allTasks();
+  const done=plans.filter(p=>p.status==="done").length, pct=plans.length?Math.round(done/plans.length*100):0, urgent=AT.filter(x=>x.t.pri<=2).length;
+  $("#ctProj").textContent=AT.length; $("#ctProj").classList.toggle("w",AT.some(x=>x.t.pri===1));
+  $("#pGlance").innerHTML=[["Projects",P.length,100],["Building",c("building"),P.length?c("building")/P.length*100:0],["Open tasks",AT.length,AT.length?urgent/AT.length*100:0],["Roadmap done",pct+"%",pct]]
     .map(([l,v,w])=>`<div class="pg" data-jump="projects"><small>${l}</small><b>${v}</b><div class="bar"><i data-w="${w}"></i></div></div>`).join("");
-  $("#projKpis").innerHTML=kpi("Projects","i-apps",P.length,"n",null,c("idea")+" still ideas",null)+kpi("Building","i-bolt",c("building"),"n",null,"in progress now",null)+
-    kpi("Live","i-check",c("live"),"n",null,c("paused")+" paused",null)+kpi("Roadmap","i-road",pct,"pi",null,done+" of "+plans.length+" items done",null);
+  $("#topPri").innerHTML=AT.slice(0,5).map(x=>taskRow(x.t,x.n,true)).join("")||`<div class="empty" style="padding:14px 0">Nothing open. Add tasks inside any project.</div>`;
+  bindTasks($("#topPri"));
+  $("#projKpis").innerHTML=kpi("Projects","i-apps",P.length,"n",null,c("building")+" building, "+c("live")+" live",null)+kpi("Open tasks","i-check",AT.length,"n",null,urgent+" urgent or high",null)+
+    kpi("Done this week","i-bolt",P.reduce((s,n)=>s+(n.tasks||[]).filter(t=>t.done&&t.doneAt>Date.now()-6048e5).length,0),"n",null,"tasks checked off",null)+kpi("Roadmap","i-road",pct,"pi",null,done+" of "+plans.length+" items done",null);
   runCounts("#projKpis");
-  const q=($("#pSearch").value||"").toLowerCase().trim();
-  const order={building:0,live:1,idea:2,paused:3};
-  const rows=P.filter(n=>(!PSTAT||n.status===PSTAT)&&(!q||[n.title,n.desc,n.next,n.notes].join(" ").toLowerCase().includes(q))).sort((a,b)=>(order[a.status]-order[b.status])||((b.updatedAt||0)-(a.updatedAt||0)));
-  $("#pGrid").innerHTML=rows.map(n=>{ const r=REG[n.region]||REG.ideas, st=PST[n.status]||PST.idea; return `<div class="proj" data-proj="${n.id}">
+  const q=($("#pSearch").value||"").toLowerCase().trim(), order={building:0,live:1,idea:2,paused:3};
+  const rows=P.filter(n=>(!PSTAT||n.status===PSTAT)&&(!q||[n.title,n.desc,n.next,n.notes,...(n.tasks||[]).map(t=>t.text)].join(" ").toLowerCase().includes(q))).sort((a,b)=>(order[a.status]-order[b.status])||((openTasks(a)[0]||{pri:9}).pri-(openTasks(b)[0]||{pri:9}).pri));
+  $("#pGrid").innerHTML=rows.map(n=>{ const r=REG[n.region]||REG.ideas, st=PST[n.status]||PST.idea, ot=openTasks(n), top=ot[0], ms=metricsFor(n), m0=ms[0], sm=m0&&summary(n,m0), tt=(n.tasks||[]).length, dn=tt-ot.length;
+    return `<div class="proj" data-proj="${n.id}">
     <div class="rg"><i style="background:${r[1]};box-shadow:0 0 8px ${r[1]}"></i>${r[0]}<span style="flex:1"></span><span class="badge ${st[1]}">${st[0]}</span></div>
     <b>${esc(n.title)}</b><p>${esc(n.desc||"No description yet.")}</p>
-    <div class="nx">${n.next?`<em>Next</em>${esc(n.next)}`:`<span style="color:var(--dim)">No next step set</span>`}</div></div>` }).join("")||`<div class="empty">No projects match.</div>`;
-  $$("[data-proj]").forEach(el=>el.onclick=()=>openProject(el.dataset.proj));
+    ${m0?`<div class="pm"><span>${esc(m0.name)}</span><b>${sm.val}</b>${sm.dl?`<span class="delta ${sm.dl.c}">${sm.dl.t}</span>`:`<span style="color:var(--dim);font-size:11px">${m0.auto?"auto":"no data yet"}</span>`}</div>`:""}
+    <div class="nx">${top?`<em style="color:${PRI[top.pri][1]}">${PRI[top.pri][0]}</em>${esc(top.text)}`:n.next?`<em>Next</em>${esc(n.next)}`:`<span style="color:var(--dim)">No open tasks</span>`}</div>
+    ${tt?`<div class="tp"><div class="bar"><i data-w="${dn/tt*100}"></i></div><span>${dn}/${tt}</span></div>`:""}</div>` }).join("")||`<div class="empty">No projects match.</div>`;
+  $$("#pGrid [data-proj]").forEach(el=>el.onclick=()=>openProject(el.dataset.proj));
   const areas={}; plans.forEach(p=>{ const a=areas[p.area]||(areas[p.area]={t:0,d:0,b:0}); a.t++; if(p.status==="done")a.d++; if(p.status==="building")a.b++ });
   $("#areaProg").innerHTML=Object.entries(areas).sort((a,b)=>b[1].t-a[1].t).map(([k,a])=>`<div class="arow"><div class="h">${esc(k)}<span>${a.d}/${a.t}${a.b?" · "+a.b+" active":""}</span></div><div class="hb"><div class="r" style="grid-template-columns:1fr"><div class="t"><i data-w="${a.d/a.t*100}"></i></div></div></div></div>`).join("")||`<div class="empty">No roadmap yet.</div>`;
-  const nx=P.filter(n=>n.next&&n.status!=="paused").sort((a,b)=>order[a.status]-order[b.status]).slice(0,6);
-  $("#nextList").innerHTML=nx.map(n=>`<div class="nrow" data-proj="${n.id}"><i></i><div><b>${esc(n.title)}</b><span>${esc(n.next)}</span></div></div>`).join("")||`<div class="empty" style="padding:16px 0">Set a next step on a project and it shows here.</div>`;
-  $$("#nextList [data-proj]").forEach(el=>el.onclick=()=>openProject(el.dataset.proj));
+  $("#nextList").innerHTML=AT.map(x=>taskRow(x.t,x.n,true)).join("")||`<div class="empty" style="padding:16px 0">No open tasks. Open a project to add some.</div>`;
+  bindTasks($("#nextList"));
   animateBars();
 }
 $("#pSearch").oninput=renderProjects;
 $("#newProj").onclick=()=>openProject(null);
-function openProject(id){
-  const n=id?projects().find(x=>x.id===id):{title:"",region:"ideas",status:"idea",desc:"",url:"",notes:"",next:""}; if(!n) return;
-  drawer(`<div class="dh"><div class="av">${esc(initials(n.title||"New"))}</div><div><b>${esc(n.title||"New project")}</b><span>${id?"Edit project":"Adds a node to your Brain"}</span></div><button class="iconbtn x" onclick="closeDrawer()"><svg><use href="#i-x"/></svg></button></div>
-   <div class="db">
-    <div class="sec-t">Status</div><div class="stepper" id="pSt">${Object.keys(PST).map(k=>`<button data-k="${k}" class="${k===n.status?"on":""}">${PST[k][0]}</button>`).join("")}</div>
+
+function lineChart(box,pts,f,label){
+  box.innerHTML=""; if(!pts.length||!box.offsetWidth) return;
+  const W=box.offsetWidth,H=box.offsetHeight,P={l:42,r:8,t:10,b:22},iw=W-P.l-P.r,ih=H-P.t-P.b, vals=pts.map(p=>p.v), mx=niceMax(Math.max(...vals,0)||1);
+  const X=i=>P.l+i/(pts.length-1||1)*iw, Y=v=>P.t+ih-(v/mx)*ih, xy=vals.map((v,i)=>[X(i),Y(v)]), line=smooth(xy);
+  const fy=v=>f===money?"$"+short(v):f===fmt?short(v):f(v);
+  box.insertAdjacentHTML("beforeend",`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:100%;overflow:visible"><defs><linearGradient id="mg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3dff9a" stop-opacity=".3"/><stop offset="1" stop-color="#3dff9a" stop-opacity="0"/></linearGradient></defs>
+   <g class="ax">${[0,.5,1].map(k=>`<line x1="${P.l}" x2="${W-P.r}" y1="${Y(k*mx)}" y2="${Y(k*mx)}"/><text x="${P.l-8}" y="${Y(k*mx)+3.5}" text-anchor="end">${fy(k*mx)}</text>`).join("")}
+   ${[0,Math.floor(pts.length/2),pts.length-1].map(i=>`<text x="${X(i)}" y="${H-5}" text-anchor="${i?i===pts.length-1?"end":"middle":"start"}">${new Date(pts[i].d).toLocaleDateString("en-US",{month:"short",day:"numeric"})}</text>`).join("")}</g>
+   <path class="area" d="${line}L${X(pts.length-1)} ${P.t+ih}L${X(0)} ${P.t+ih}Z" fill="url(#mg)"/><path class="ln" d="${line}" fill="none" stroke="#3dff9a" stroke-width="2" stroke-linejoin="round"/>
+   <line class="xh" y1="${P.t}" y2="${P.t+ih}" stroke="rgba(61,255,154,.45)" stroke-dasharray="3 4" style="visibility:hidden"/><circle class="dt" r="4.5" fill="#030806" stroke="#3dff9a" stroke-width="2.4" style="visibility:hidden"/>
+   <rect x="${P.l}" y="0" width="${iw}" height="${H}" fill="transparent" style="cursor:crosshair"/></svg><div class="tip"></div>`);
+  const svg=box.querySelector("svg"), tip=box.querySelector(".tip"), xh=svg.querySelector(".xh"), dt=svg.querySelector(".dt"), ln=svg.querySelector(".ln"), L=ln.getTotalLength();
+  ln.style.strokeDasharray=L; ln.style.strokeDashoffset=L; requestAnimationFrame(()=>{ ln.style.transition="stroke-dashoffset 1s cubic-bezier(.22,.8,.24,1)"; ln.style.strokeDashoffset=0 });
+  const hit=svg.querySelector("rect:last-of-type");
+  const mv=e=>{ const r=svg.getBoundingClientRect(), x=(e.touches?e.touches[0].clientX:e.clientX)-r.left; let i=Math.round((x-P.l)/iw*(pts.length-1)); i=Math.max(0,Math.min(pts.length-1,i)); const [px,py]=xy[i];
+    xh.setAttribute("x1",px);xh.setAttribute("x2",px);xh.style.visibility="visible"; dt.setAttribute("cx",px);dt.setAttribute("cy",py);dt.style.visibility="visible";
+    tip.innerHTML=`<span>${new Date(pts[i].d).toLocaleDateString("en-US",{month:"short",day:"numeric"})}</span><b>${f(vals[i])}</b><span>${esc(label)}</span>`; tip.classList.add("show"); const tw=tip.offsetWidth; tip.style.left=Math.min(W-tw,Math.max(0,px-tw/2))+"px"; tip.style.top=Math.max(0,py-tip.offsetHeight-12)+"px" };
+  const out=()=>{ tip.classList.remove("show"); xh.style.visibility="hidden"; dt.style.visibility="hidden" };
+  hit.addEventListener("pointermove",mv); hit.addEventListener("pointerleave",out); hit.addEventListener("touchmove",mv,{passive:true}); hit.addEventListener("touchend",out);
+}
+
+let PTAB="tasks", PMET=null;
+function openProject(id,tab){
+  const isNew=!id, n=id?projects().find(x=>x.id===id):{title:"",region:"ideas",status:"idea",desc:"",url:"",notes:"",next:""}; if(!n) return;
+  PTAB=isNew?"details":(tab||(PTAB==="details"?"tasks":PTAB));
+  drawer(`<div class="dh"><div class="av">${esc(initials(n.title||"New"))}</div><div style="min-width:0"><b>${esc(n.title||"New project")}</b><span>${isNew?"Adds a node to your Brain":(REG[n.region]||REG.ideas)[0]+" · "+(PST[n.status]||PST.idea)[0]}</span></div><button class="iconbtn x" onclick="closeDrawer()"><svg><use href="#i-x"/></svg></button></div>
+   ${isNew?"":`<div class="dtabs seg" id="dTabs"><span class="pill"></span><button data-t="tasks">Checklist</button><button data-t="analytics">Analytics</button><button data-t="details">Details</button></div>`}
+   <div class="db" id="dBody"></div>`);
+  if(!isNew){ const seg=$("#dTabs"); seg.querySelectorAll("button").forEach(b=>{ b.classList.toggle("on",b.dataset.t===PTAB); b.onclick=()=>{ PTAB=b.dataset.t; seg.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b)); movePill(seg); paint() } }); setTimeout(()=>movePill(seg),30) }
+  const paint=()=>PTAB==="tasks"?paintTasks(n):PTAB==="analytics"?paintAnalytics(n):paintDetails(n,isNew); paint();
+}
+function paintTasks(n){
+  const ot=openTasks(n), dn=(n.tasks||[]).filter(t=>t.done).sort((a,b)=>b.doneAt-a.doneAt);
+  $("#dBody").innerHTML=`<div class="addt"><input id="tText" placeholder="Add a task, press Enter" maxlength="240"><select class="sel" id="tPri">${[1,2,3,4].map(k=>`<option value="${k}" ${k===2?"selected":""}>${PRI[k][0]}</option>`).join("")}</select><input id="tDue" type="date" class="sel" title="Due date (optional)"></div>
+   <div class="sec-t" style="margin-top:18px">Open · ${ot.length}</div><div id="pTasks">${ot.map(t=>taskRow(t,n,false)).join("")||`<div class="empty" style="padding:16px 0">Nothing open.</div>`}</div>
+   ${dn.length?`<details class="donebox"><summary>Done · ${dn.length}</summary><div id="pDone">${dn.map(t=>taskRow(t,n,false)).join("")}</div></details>`:""}
+   <p style="color:var(--dim);font-size:11.5px;margin-top:16px">Tap a priority tag to change it. Urgent sits on top, then High, Medium, Low.</p>`;
+  bindTasks($("#pTasks"),()=>paintTasks(n)); if($("#pDone")) bindTasks($("#pDone"),()=>paintTasks(n));
+  const add=async()=>{ const text=$("#tText").value.trim(); if(!text) return; const due=$("#tDue").value?new Date($("#tDue").value+"T12:00").getTime():0;
+    (n.tasks=n.tasks||[]).push({id:"",text,pri:+$("#tPri").value,done:false,due,createdAt:Date.now()}); if(await saveTasks(n)){ renderProjects(); paintTasks(n); $("#tText").focus() } };
+  $("#tText").onkeydown=e=>{ if(e.key==="Enter") add() }; setTimeout(()=>$("#tText")&&$("#tText").focus(),350);
+}
+function paintAnalytics(n){
+  const ms=metricsFor(n); if(!PMET||!ms.some(m=>m.id===PMET)) PMET=ms[0]&&ms[0].id; const m=ms.find(x=>x.id===PMET);
+  const manual=(n.metrics||[]), log=[...(n.log||[])].sort((a,b)=>b.t-a.t).slice(0,12);
+  $("#dBody").innerHTML=(ms.length?`<div class="mgrid">${ms.map(x=>{ const s=summary(n,x); return `<button class="mt ${x.id===PMET?"on":""}" data-m="${x.id}"><span>${esc(x.name)}${x.auto?' <i class="auto">auto</i>':""}</span><b>${s.val}</b><small>${s.dl?`<span class="delta ${s.dl.c}">${s.dl.t}</span> `:""}${s.sub}</small></button>` }).join("")}</div>
+     <div class="sec-t" style="margin-top:18px">${esc(m.name)} · last 90 days</div><div class="mchart" id="mChart"></div>`:`<div class="empty" style="padding:18px 0">No metrics yet. Add what you want to track below.</div>`)+
+   (manual.length?`<div class="sec-t" style="margin-top:20px">Log a number</div>
+     <div class="addt"><select class="sel" id="lM">${manual.map(x=>`<option value="${x.id}" ${x.id===PMET?"selected":""}>${esc(x.name)}${x.unit==="$"?" ($)":x.unit==="%"?" (%)":""}</option>`).join("")}</select><input id="lV" type="number" step="any" placeholder="Value" inputmode="decimal"><input id="lD" type="date" class="sel" value="${new Date().toISOString().slice(0,10)}"></div>
+     <button class="btn pri sm" id="lAdd" style="margin-top:10px">Save entry</button>
+     ${log.length?`<div class="sec-t" style="margin-top:20px">Recent entries</div>${log.map(e=>{ const mm=manual.find(x=>x.id===e.m)||{name:"?",unit:"#"}; return `<div class="lrow"><span>${new Date(e.t).toLocaleDateString("en-US",{month:"short",day:"numeric"})}</span><span>${esc(mm.name)}</span><b>${ufmt(mm.unit)(e.v)}</b><button class="del" data-rm="${e.id}"><svg viewBox="0 0 24 24"><use href="#i-x"/></svg></button></div>` }).join("")}`:""}`:"")+
+   `<details class="donebox" style="margin-top:22px"><summary>Manage what you track</summary>
+     ${manual.map(x=>`<div class="lrow"><span style="flex:1">${esc(x.name)}</span><span>${x.unit==="$"?"Dollars":x.unit==="%"?"Percent":"Count"} · ${x.kind==="sum"?"adds up":"latest value"}</span><button class="del" data-rmm="${x.id}"><svg viewBox="0 0 24 24"><use href="#i-x"/></svg></button></div>`).join("")}
+     <div class="addt" style="margin-top:10px"><input id="nmN" placeholder="New metric, e.g. Weekly sales" maxlength="40"><select class="sel" id="nmU"><option value="$">Dollars</option><option value="#">Count</option><option value="%">Percent</option></select><select class="sel" id="nmK"><option value="sum">Adds up</option><option value="level">Latest value</option></select></div>
+     <button class="btn sm" id="nmAdd" style="margin-top:10px">Add metric</button>
+     <p style="color:var(--dim);font-size:11.5px;margin-top:10px">"Adds up" is for things like sales or orders, where each entry adds to the total. "Latest value" is for things like followers or machines placed, where you record where it stands.</p></details>`;
+  $$("#dBody .mt").forEach(b=>b.onclick=()=>{ PMET=b.dataset.m; paintAnalytics(n) });
+  if(m) requestAnimationFrame(()=>lineChart($("#mChart"),seriesFor(n,m),ufmt(m.unit),m.name));
+  const saveM=async metrics=>{ const j=await (await api("/api/brain/node/metrics",{method:"POST",body:JSON.stringify({id:n.id,metrics})})).json().catch(()=>({})); if(j.ok){ n.metrics=j.metrics; n.log=j.log; renderProjects(); paintAnalytics(n) } else toast(j.error||"Could not save") };
+  if($("#lAdd")) $("#lAdd").onclick=async()=>{ const v=$("#lV").value; if(v==="") return toast("Enter a number"); const t=new Date($("#lD").value+"T12:00").getTime();
+    const j=await (await api("/api/brain/node/log",{method:"POST",body:JSON.stringify({id:n.id,m:$("#lM").value,v:+v,t})})).json().catch(()=>({})); if(j.ok){ n.log=j.log; PMET=$("#lM").value; renderProjects(); paintAnalytics(n); toast("Logged") } else toast(j.error||"Could not save") };
+  $$("#dBody [data-rm]").forEach(b=>b.onclick=async()=>{ const j=await (await api("/api/brain/node/log",{method:"POST",body:JSON.stringify({id:n.id,remove:b.dataset.rm})})).json().catch(()=>({})); if(j.ok){ n.log=j.log; renderProjects(); paintAnalytics(n) } });
+  $$("#dBody [data-rmm]").forEach(b=>b.onclick=()=>{ if(confirm("Stop tracking this? Its logged numbers are removed too.")) saveM(manual.filter(x=>x.id!==b.dataset.rmm)) });
+  $("#nmAdd").onclick=()=>{ const name=$("#nmN").value.trim(); if(!name) return; saveM([...manual,{id:"",name,unit:$("#nmU").value,kind:$("#nmK").value}]) };
+}
+function paintDetails(n,isNew){
+  $("#dBody").innerHTML=`<div class="sec-t">Status</div><div class="stepper" id="pSt">${Object.keys(PST).map(k=>`<button data-k="${k}" class="${k===n.status?"on":""}">${PST[k][0]}</button>`).join("")}</div>
     <label class="fld"><span>Name</span><input id="fTitle" value="${esc(n.title)}" maxlength="80"></label>
     <label class="fld"><span>Area</span><select id="fRegion">${Object.entries(REG).map(([k,r])=>`<option value="${k}" ${k===n.region?"selected":""}>${r[0]}</option>`).join("")}</select></label>
     <label class="fld"><span>Next step</span><input id="fNext" value="${esc(n.next||"")}" maxlength="300" placeholder="The one thing to do next"></label>
     <label class="fld"><span>What it is</span><textarea id="fDesc" maxlength="2000">${esc(n.desc||"")}</textarea></label>
     <label class="fld"><span>Link</span><input id="fUrl" value="${esc(n.url||"")}" maxlength="400" placeholder="https://"></label>
     <label class="fld"><span>Notes</span><textarea id="fNotes" maxlength="4000">${esc(n.notes||"")}</textarea></label>
-    <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn pri" id="pSave">${id?"Save":"Add project"}</button>${n.url?`<a class="btn" href="${esc(n.url)}" target="_blank" rel="noopener">Open link</a>`:""}<div style="flex:1"></div>${id?`<button class="btn danger" id="pDel">Delete</button>`:""}</div>
-   </div>`);
+    <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn pri" id="pSave">${isNew?"Add project":"Save"}</button>${n.url?`<a class="btn" href="${esc(n.url)}" target="_blank" rel="noopener">Open link</a>`:""}<div style="flex:1"></div>${isNew?"":`<button class="btn danger" id="pDel">Delete</button>`}</div>`;
   let st=n.status; $$("#pSt button").forEach(b=>b.onclick=()=>{ st=b.dataset.k; $$("#pSt button").forEach(x=>x.classList.toggle("on",x===b)) });
-  $("#pSave").onclick=async()=>{ const body={id:id||"",title:$("#fTitle").value.trim()||"Untitled",region:$("#fRegion").value,status:st,next:$("#fNext").value.trim(),desc:$("#fDesc").value,url:$("#fUrl").value.trim(),notes:$("#fNotes").value};
-    if(!id){ const a=((REG[body.region]&&{apps:-90,knowledge:-18,content:54,growth:126,ideas:198}[body.region])||0)*Math.PI/180; body.x=Math.cos(a)*240; body.y=Math.sin(a)*240 }
+  $("#pSave").onclick=async()=>{ const body={id:n.id||"",title:$("#fTitle").value.trim()||"Untitled",region:$("#fRegion").value,status:st,next:$("#fNext").value.trim(),desc:$("#fDesc").value,url:$("#fUrl").value.trim(),notes:$("#fNotes").value};
+    if(isNew){ const a=({apps:-90,knowledge:-18,content:54,growth:126,ideas:198}[body.region]||0)*Math.PI/180; body.x=Math.cos(a)*240; body.y=Math.sin(a)*240 }
     const j=await (await api("/api/brain/node",{method:"POST",body:JSON.stringify(body)})).json().catch(()=>({}));
-    if(j.ok){ if(id) Object.assign(n,j.node); else BR.nodes.push(j.node); renderProjects(); reloadBrain(); closeDrawer(); toast(id?"Saved":"Project added to your Brain") } else toast(j.error||"Could not save") };
-  if(id) $("#pDel").onclick=async()=>{ if(!confirm("Delete "+n.title+"? This removes it from your Brain.")) return;
-    const j=await (await api("/api/brain/node/delete",{method:"POST",body:JSON.stringify({id})})).json().catch(()=>({}));
-    if(j.ok){ BR.nodes=BR.nodes.filter(x=>x.id!==id); renderProjects(); reloadBrain(); closeDrawer(); toast("Deleted") } else toast(j.error||"Could not delete") };
+    if(j.ok){ if(isNew){ BR.nodes.push(j.node); renderProjects(); reloadBrain(); toast("Project added"); openProject(j.node.id,"tasks") } else { Object.assign(n,j.node); renderProjects(); reloadBrain(); toast("Saved") } } else toast(j.error||"Could not save") };
+  if(!isNew) $("#pDel").onclick=async()=>{ if(!confirm("Delete "+n.title+"? This removes it from your Brain, with its tasks and numbers.")) return;
+    const j=await (await api("/api/brain/node/delete",{method:"POST",body:JSON.stringify({id:n.id})})).json().catch(()=>({}));
+    if(j.ok){ BR.nodes=BR.nodes.filter(x=>x.id!==n.id); renderProjects(); reloadBrain(); closeDrawer(); toast("Deleted") } else toast(j.error||"Could not delete") };
 }
 function reloadBrain(){ const f=$("#brainFrame"); if(f.src) f.src="/brain?embed=1&t="+Date.now() }
 
