@@ -293,6 +293,25 @@ function brainData() {
     store.brain.mig.nexusTrackV1 = true;
     save();
   }
+  // One-time (Dec 6 2026): OnlyScreenCrusader tasks from the 30-day review, picked by Matt.
+  if (!store.brain.mig.oscReviewTasksV1) {
+    const n = store.brain.nodes.find((x) => x.id === "osc") || store.brain.nodes.find((x) => /onlyscreencrusader/i.test(x.title || ""));
+    if (n) {
+      n.tasks ||= [];
+      const add = (text, pri) => { if (!n.tasks.some((t) => t.text === text)) n.tasks.push({ id: crypto.randomBytes(5).toString("hex"), text, pri, done: false, doneAt: 0, due: 0, createdAt: Date.now() }); };
+      add("Bring back clip edits 2 to 3 times a week (PULSE Studio)", 2);
+      add("Ask questions about the viewer in every caption: pick one, A or B, which one are you", 3);
+      add("Start the weekly numbered Gauntlet series and end each with \"Follow for next week's matchup\"", 3);
+      add("Post 1 to 2 a day and spend the saved time on the cover slide and first line", 3);
+      add("Put one real opinion in every caption", 3);
+      add("Pin the symbiote post to the profile", 3);
+      add("Make more top 10 power rankings (electricity hit 36k)", 3);
+      if (n.status === "idea") n.status = "building";
+      n.updatedAt = Date.now();
+    }
+    store.brain.mig.oscReviewTasksV1 = true;
+    save();
+  }
   // One-time: refresh tonalities to the version with a how-to on each. Runs once.
   store.brain.mig ||= {};
   if (!store.brain.mig.tonHowToV1) {
