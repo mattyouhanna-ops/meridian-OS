@@ -890,6 +890,8 @@
   function closeQuote(){ $('quote').hidden=true;
     ['qFirst','qLast','qPhone','qEmail','qCoverage','qBudget','qPurpose','qNote'].forEach(i=>{if($(i))$(i).value='';});
     document.querySelectorAll('#qProtect .q-chip.on,#qDayPills .q-pill.on,#qTimePills .q-pill.on').forEach(c=>c.classList.remove('on'));
+    ['qFirst','qPhone','qEmail'].forEach(i=>{const el=$(i); if(el){el.style.borderColor='';el.style.boxShadow='';}});
+    const eb=$('qErr'); if(eb) eb.style.display='none';
     qDay=''; qSlot='';
   }
   $('qCancel').addEventListener('click',closeQuote);
@@ -902,7 +904,23 @@
       note:$('qNote').value.trim(),k:getK()},extra||{});
     try{ await fetch(AB+'/api/quote',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload)}); }catch(_){}
   }
+  // Require a name and a real way to reach back before anything is sent.
+  function qMark(el,bad){ if(!el) return; el.style.borderColor=bad?'#e26a6a':''; el.style.boxShadow=bad?'0 0 0 2px rgba(226,106,106,.18)':''; }
+  function qErrBox(){ let e=$('qErr'); if(!e){ e=document.createElement('div'); e.id='qErr'; e.style.cssText='color:#e26a6a;font-size:13px;line-height:1.4;margin:2px 2px 10px;text-align:center;display:none'; const s=$('qSend'); if(s&&s.parentNode) s.parentNode.insertBefore(e,s); } return e; }
+  function validateQuote(){
+    const f=$('qFirst'),p=$('qPhone'),m=$('qEmail'); [f,p,m].forEach(el=>qMark(el,false));
+    const fv=(f.value||'').trim(), pv=(p.value||'').trim(), mv=(m.value||'').trim();
+    const hasPhone=pv.replace(/\D/g,'').length>=7, hasEmail=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mv);
+    const msgs=[];
+    if(!fv){ qMark(f,true); msgs.push('your first name'); }
+    if(!hasPhone && !hasEmail){ qMark(p,true); qMark(m,true); msgs.push('a phone number or email so '+firstName()+' can reach you'); }
+    const box=qErrBox();
+    if(msgs.length){ box.textContent='Please add '+msgs.join(', and ')+'.'; box.style.display='block'; const bad=[f,p,m].find(el=>el.style.borderColor); if(bad) bad.focus(); return false; }
+    box.style.display='none'; return true;
+  }
+  (function(){ ['qFirst','qPhone','qEmail'].forEach(id=>{ const el=$(id); if(el) el.addEventListener('input',()=>{ qMark(el,false); const b=$('qErr'); if(b) b.style.display='none'; }); }); })();
   $('qSend').addEventListener('click',async()=>{
+    if(!validateQuote()) return;
     const span=$('qSend').querySelector('span'); const label=span.textContent; span.textContent='Sending…';
     await submitQuote();
     span.textContent=label; buildDayPills();

@@ -848,6 +848,10 @@ async function handleQuote(agent, body, req, owner = agent) {
       return { ok: true, updated: true };
     }
   }
+  // A brand-new request must carry a way to reach back, or it is dropped (not stored, no email).
+  const _ph = str(body.phone || body.contact, 40).trim();
+  const _em = str(body.email, 120).trim();
+  if (!_ph && !_em) return { ok: false, error: "A phone number or email is required." };
   const entry = {
     id: crypto.randomBytes(8).toString("hex"), t: Date.now(), kind, status: "new", ref,
     product: str(body.product, 80), name: str(body.name, 80),
