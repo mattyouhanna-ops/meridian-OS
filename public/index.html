@@ -403,7 +403,7 @@
         </a>
         <ol class="steps">
           <li>Tap the button above, then <b>Look up a National Producer Number</b>.</li>
-          <li>Enter my NPN <b class="v-npn"></b> and search.</li>
+          <li>Enter my <b class="v-npn"></b> and search.</li>
           <li>The result should show my name, <b class="v-name"></b>.</li>
         </ol>
       </div>
@@ -654,7 +654,7 @@
     if(D.email) L.push('EMAIL;TYPE=INTERNET,WORK:'+D.email);
     L.push('URL:'+CARDURL);
     // A clear note so the client, and their beneficiaries, know who to contact and can verify the license.
-    const note='Your licensed life insurance agent. Keep this so you and your beneficiaries can reach me about your policy'+(D.npn?'. NPN '+D.npn:'')+'. Verify my license at '+CARDURL;
+    const note='Your licensed life insurance agent. Keep this so you and your beneficiaries can reach me about your policy'+((FULL&&D.npn)?'. NPN '+D.npn:'')+'. Verify my license at '+CARDURL;
     L.push('NOTE:'+note.replace(/\r?\n/g,' '));
     L.push('END:VCARD'); return L.join('\r\n');
   }
@@ -673,11 +673,12 @@
   document.querySelectorAll('.copy').forEach(b => b.addEventListener('click', () => copy($(b.dataset.copy).textContent.trim(), b)));
   $('copyContact').addEventListener('click', () => copy(
     (D.name||'') + (D.title?'\n'+D.title:'') + (D.brand?', '+D.brand:'') +
-    (D.phone?'\n'+D.phone:'') + (D.email?'\n'+D.email:'') + (D.npn?'\nNPN '+D.npn:'')
+    (D.phone?'\n'+D.phone:'') + (D.email?'\n'+D.email:'') + ((FULL&&D.npn)?'\nNPN '+D.npn:'')
   ));
 
   let D={}, locked=false;
   const PREVIEW=new URLSearchParams(location.search).get('preview')==='1';
+  const FULL=new URLSearchParams(location.search).get('client')==='1'; // reveal the NPN only on the client link (?client=1)
   document.querySelectorAll('[data-f]').forEach(e=>e.setAttribute('data-f0',e.getAttribute('data-f')));
   function show(key){document.querySelectorAll('[data-f0="'+key+'"]').forEach(e=>e.removeAttribute('data-f'))}
   function openLock(kind){
@@ -704,6 +705,7 @@
     const LICENSED=res.licensed!==false;
     REFER=!LICENSED;
     if(!LICENSED){ f.npn=false; f.states=false; f.nipr=false; f.lastResort=false; }
+    if(!FULL){ f.npn=false; } // main/prospect link: hide the NPN number block and footer; clients open ?client=1
     { const hp=$('helpPeek'); if(hp) hp.textContent=LICENSED?'The coverage I can help you with':"Coverage I can connect you with a trusted licensed agent for"; }
     { const rb=$('regBadge'); if(rb) rb.style.display=LICENSED?'':'none'; }
     const shownTitle=res.title||'';
@@ -725,7 +727,10 @@
     if(res.email){ $('emailText').textContent=res.email; $('barEmail').href='mailto:'+res.email; }
     if(res.website){ var _w=$('websiteLink'); _w.textContent=res.website.replace(/^https?:\/\//,'').replace(/\/$/,''); _w.href=res.website; $('websiteLine').hidden=false; }
     if(res.address){ $('officeText').textContent=res.address; $('officeLink').href='https://maps.google.com/?q='+encodeURIComponent(res.address); $('officeLine').hidden=false; }
-    if(res.npn){ $('npn').textContent=res.npn; document.querySelectorAll('.v-npn').forEach(e=>e.textContent=res.npn); }
+    if(res.npn){ $('npn').textContent=res.npn;
+      const _last=(res.name||'').trim().split(/\s+/).pop()||(res.name||'');
+      document.querySelectorAll('.v-npn').forEach(e=>e.textContent = FULL ? ('NPN '+res.npn) : ('name, '+_last));
+    }
     if(res.states) buildStates(res.states);
     if(Array.isArray(res.products)){
       const pl=$('productList'); pl.innerHTML='';

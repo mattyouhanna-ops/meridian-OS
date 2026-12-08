@@ -694,6 +694,10 @@
               <div style="min-width:0"><b>Your card link</b><div class="link-url" id="mainUrl" style="margin:4px 0 0"></div></div>
               <div class="row"><button class="btn sm" id="mainSend">📤 Send</button><button class="btn sm ghost" id="mainCopy">Copy</button></div>
             </div>
+            <div class="row" style="margin:10px 0 4px;justify-content:space-between;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--panel2)">
+              <div style="min-width:0"><b>Client link</b><div class="muted" style="font-size:12px;margin:2px 0 0">Same card, but shows your NPN. Send this to active clients only, not new prospects.</div><div class="link-url" id="clientUrl" style="margin:4px 0 0"></div></div>
+              <div class="row"><button class="btn sm" id="clientSend">📤 Send</button><button class="btn sm ghost" id="clientCopy">Copy</button></div>
+            </div>
             <div class="switch" style="margin-top:10px">
               <div><b>Main link is live</b><small>The plain link with no code. Turn off to lock everyone out of it. This takes effect immediately.</small></div>
               <button class="tog" id="mainTog" aria-label="Main link on or off"></button>
@@ -1437,7 +1441,10 @@ function fillVisibility(){
   };
   $('mainUrl').textContent=location.origin+AB+'/';
   $('mainCopy').onclick=()=>navigator.clipboard.writeText(location.origin+AB+'/').then(()=>toast('Link copied')).catch(()=>toast('Press and hold the link to copy'));
-  $('mainSend').onclick=()=>sendLink(location.origin+AB+'/','',''); 
+  $('mainSend').onclick=()=>sendLink(location.origin+AB+'/','','');
+  { const cu=location.origin+AB+'/?client=1'; const ce=$('clientUrl'); if(ce) ce.textContent=cu;
+    const cc=$('clientCopy'); if(cc) cc.onclick=()=>navigator.clipboard.writeText(cu).then(()=>toast('Client link copied')).catch(()=>toast('Press and hold the link to copy'));
+    const cs=$('clientSend'); if(cs) cs.onclick=()=>sendLink(cu,'',''); } 
   $('sendMsg').value=S.settings.sendMessage||DEFAULT_MSG; showMsgPrev();
   const box=$('audiences'); box.innerHTML='';
   for(const a of Object.keys(AUD)){
