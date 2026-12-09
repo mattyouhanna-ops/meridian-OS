@@ -762,6 +762,10 @@ async function handleCard(agent, url, req) {
   const settings = normalizeSettings(agent.settings);
   const k = url.searchParams.get("k");
   const poll = url.searchParams.get("p") === "1";
+  // Don't count the owner's or a member's own opens, or previews, as real views.
+  // A real prospect is never signed in to the app; only you and your team carry a session.
+  const viewerIsInternal = !!agentSession(req) || !!ownerSession(req) || url.searchParams.get("preview") === "1";
+  const noLog = poll || viewerIsInternal;
   const w = who(req);
   const visit = { t: Date.now(), ...w, link: null, linkName: "Main link", view: settings.defaultAudience, flag: null };
   let fields, revoked = false, limited = false;
@@ -780,7 +784,7 @@ async function handleCard(agent, url, req) {
       visit.view = paused ? "limited" : link.audience;
       if (paused) limited = true;
       else fields = link.audience === "custom" ? link.fields : settings.audiences[link.audience]?.fields;
-      if (!poll) {
+      if (!noLog) {
         const sig = w.ip + "|" + w.device;
         link.seen = link.seen || [];
         if (!link.seen.includes(sig)) { if (link.seen.length) visit.flag = "Opened from a new device or location"; link.seen = [sig, ...link.seen].slice(0, 20); }
@@ -788,7 +792,7 @@ async function handleCard(agent, url, req) {
       }
     }
   }
-  if (!poll) { appendLog(agent.visits, visit, 1000); save(); }
+  if (!noLog) { appendLog(agent.visits, visit, 1000); save(); }
 
   const agc = agencyOf(agent);
   const compliance = [getDeveloper().compliance, agc && agc.compliance].filter(Boolean).join("\n\n");
