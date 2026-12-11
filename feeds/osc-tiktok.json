@@ -1,12 +1,9 @@
 {
  "source": "Metricool",
  "account": "@screencrusader",
- "updated": "2026-12-10",
+ "updated": "2026-12-11",
  "note": "Views, likes and engagement are counted on the day the video was posted",
  "days": {
-  "2026-09-11": {
-   "followers": 301
-  },
   "2026-09-12": {
    "followers": 301
   },
@@ -50,16 +47,16 @@
   "2026-09-24": {
    "posts": 1,
    "followers": 351,
-   "views": 712,
+   "views": 713,
    "likes": 49,
-   "engagement": 7.3
+   "engagement": 7.29
   },
   "2026-09-25": {
    "posts": 2,
    "followers": 398,
-   "views": 26296,
-   "likes": 2825,
-   "engagement": 11.31
+   "views": 26316,
+   "likes": 2826,
+   "engagement": 11.3
   },
   "2026-09-26": {
    "posts": 1,
@@ -80,16 +77,16 @@
   "2026-09-30": {
    "posts": 2,
    "followers": 897,
-   "views": 12719,
+   "views": 12720,
    "likes": 90,
    "engagement": 0.87
   },
   "2026-10-01": {
    "posts": 2,
    "followers": 1081,
-   "views": 14038,
+   "views": 14048,
    "likes": 875,
-   "engagement": 6.42
+   "engagement": 6.41
   },
   "2026-10-02": {
    "posts": 1,
@@ -121,9 +118,9 @@
   "2026-10-07": {
    "posts": 2,
    "followers": 1281,
-   "views": 2065,
+   "views": 2066,
    "likes": 126,
-   "engagement": 6.3
+   "engagement": 6.29
   },
   "2026-10-08": {
    "posts": 1,
@@ -249,16 +246,16 @@
   "2026-11-20": {
    "posts": 1,
    "followers": 1247,
-   "views": 1802,
+   "views": 1806,
    "likes": 70,
-   "engagement": 4.16
+   "engagement": 4.15
   },
   "2026-11-24": {
    "posts": 2,
    "followers": 1248,
-   "views": 1632,
+   "views": 1653,
    "likes": 121,
-   "engagement": 7.72
+   "engagement": 7.62
   },
   "2026-11-25": {
    "posts": 2,
@@ -269,7 +266,7 @@
   "2026-11-26": {
    "posts": 4,
    "followers": 1258,
-   "views": 24387,
+   "views": 24403,
    "likes": 1248,
    "engagement": 5.51
   },
@@ -282,41 +279,41 @@
   "2026-11-29": {
    "posts": 1,
    "followers": 1260,
-   "views": 761,
+   "views": 764,
    "likes": 29,
-   "engagement": 5.12
+   "engagement": 5.1
   },
   "2026-11-30": {
    "posts": 3,
-   "views": 2011,
+   "views": 2017,
    "likes": 106,
-   "engagement": 5.72
+   "engagement": 5.7
   },
   "2026-12-01": {
    "posts": 2,
-   "views": 1478,
-   "likes": 66,
-   "engagement": 4.8
+   "views": 1555,
+   "likes": 68,
+   "engagement": 4.76
   },
   "2026-12-02": {
    "posts": 3,
    "followers": 1260,
-   "views": 2516,
-   "likes": 111,
-   "engagement": 5.6
+   "views": 2529,
+   "likes": 112,
+   "engagement": 5.61
   },
   "2026-12-03": {
    "posts": 4,
-   "views": 2685,
+   "views": 2692,
    "likes": 143,
-   "engagement": 5.81
+   "engagement": 5.79
   },
   "2026-12-04": {
    "posts": 3,
    "followers": 1263,
-   "views": 1639,
+   "views": 1646,
    "likes": 142,
-   "engagement": 9.33
+   "engagement": 9.3
   },
   "2026-12-05": {
    "posts": 1,
@@ -327,16 +324,23 @@
   "2026-12-07": {
    "posts": 2,
    "followers": 1271,
-   "views": 11733,
-   "likes": 1723,
-   "engagement": 15.61
+   "views": 11760,
+   "likes": 1724,
+   "engagement": 15.58
   },
   "2026-12-08": {
    "posts": 3,
    "followers": 1294,
-   "views": 134504,
-   "likes": 6147,
-   "engagement": 4.72
+   "views": 142194,
+   "likes": 6599,
+   "engagement": 4.79
+  },
+  "2026-12-09": {
+   "posts": 2,
+   "followers": 1296,
+   "views": 728,
+   "likes": 49,
+   "engagement": 7.14
   }
  },
  "review": {
