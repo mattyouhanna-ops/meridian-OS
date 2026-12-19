@@ -1,15 +1,9 @@
 {
  "source": "Metricool",
  "account": "@screencrusader",
- "updated": "2026-12-18",
+ "updated": "2026-12-19",
  "note": "Views, likes and engagement are counted on the day the video was posted",
  "days": {
-  "2026-09-19": {
-   "followers": 301
-  },
-  "2026-09-20": {
-   "followers": 301
-  },
   "2026-09-21": {
    "followers": 301
   },
